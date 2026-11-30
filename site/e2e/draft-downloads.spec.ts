@@ -159,16 +159,25 @@ test('all new authored guide downloads resolve to published routes', async () =>
   }
 });
 
-test('FHIR guide lists only current native health properties', () => {
-  const raw = readFileSync(resolve(process.cwd(), '../docs/fhir-mapping-guide.md'), 'utf8');
-  const healthSection = raw.split('## Anthropometric and other health properties')[1].split('## Related resources')[0];
-  const vocabulary = JSON.parse(readFileSync(resolve('../dist/vocabulary.json'), 'utf8'));
-  const listed = Array.from(healthSection.matchAll(/^- (?:\[)?`([^`]+)`/gm), (match) => match[1]);
-  expect(listed.length).toBeGreaterThan(0);
-  for (const property of listed) {
-    expect(vocabulary.properties[property], `FHIR guide lists removed property ${property}`).toBeDefined();
-  }
-});
+for (const [locale, file, heading] of [
+  ['en', 'docs/fhir-mapping-guide.md', '## Anthropometric and other health properties'],
+  ['fr', 'docs/fr/fhir-mapping-guide.md', '## Propriétés anthropométriques et autres propriétés de santé'],
+  ['es', 'docs/es/fhir-mapping-guide.md', '## Propiedades antropométricas y otras propiedades de salud'],
+]) {
+  test(`${locale} FHIR guide lists only current native health properties`, () => {
+    const raw = readFileSync(resolve(process.cwd(), '..', file), 'utf8');
+    const healthSection = raw.split(heading)[1]?.split(/\n## /)[0];
+    expect(healthSection, `${locale}: health scope section`).toBeDefined();
+    const vocabulary = JSON.parse(readFileSync(resolve('../dist/vocabulary.json'), 'utf8'));
+    const listed = Array.from(healthSection!.matchAll(/^- (?:\[)?`([^`]+)`/gm), (match) => match[1]);
+    expect(listed.length).toBeGreaterThan(0);
+    for (const property of listed) {
+      expect(vocabulary.properties[property], `${locale} FHIR guide lists removed property ${property}`).toBeDefined();
+    }
+    expect(healthSection).toContain('`postpartum`');
+    expect(healthSection).toContain('`nutrition_status`');
+  });
+}
 
 test('served source bundle and historical context retain publication compatibility', async ({ request }) => {
   const archive = await request.get('/linkml-source.zip');
