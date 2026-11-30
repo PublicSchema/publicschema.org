@@ -9,7 +9,7 @@
  */
 
 import { loadVocabulary } from "./vocabulary";
-import type { Vocabulary } from "./vocabulary";
+import type { SystemMapping } from "./vocabulary";
 // @ts-ignore - resolved by Vite alias
 import systemMatchingsData from "@system-matchings";
 
@@ -134,25 +134,19 @@ export function getSystemMeta(id: string): SystemMeta {
   };
 }
 
-export interface EnrichedMappingValue {
-  code: string;
-  label: string;
-  maps_to: string | null;
-}
-
-export interface EnrichedMapping {
-  vocabulary_name?: string;
-  values: EnrichedMappingValue[];
-  unmapped_canonical?: string[];
-}
-
-export function isEnrichedMapping(mapping: unknown): mapping is EnrichedMapping {
+export function isEnrichedMapping(mapping: unknown): mapping is SystemMapping {
   return (
     typeof mapping === "object" &&
     mapping !== null &&
     "values" in mapping &&
-    Array.isArray((mapping as EnrichedMapping).values)
+    Array.isArray(mapping.values)
   );
+}
+
+function countCodes(mapping: SystemMapping, directOnly = false): number {
+  return new Set(
+    mapping.values.filter((value) => !directOnly || value.maps_to !== null).map((value) => value.code),
+  ).size;
 }
 
 export type MatchLevel = "exact" | "close" | "broad" | "narrow" | "related";
@@ -173,6 +167,15 @@ export interface NoMatchEntry {
   reason: string;
 }
 
+export interface StandardComparison {
+  standard: string;
+  publicschema_representation: string;
+  external_representation: string;
+  set_relation: string;
+  notes?: string;
+  external_source?: string;
+}
+
 export interface SystemMatching {
   system: string;
   system_version?: string;
@@ -183,6 +186,7 @@ export interface SystemMatching {
   last_reviewed?: string;
   concept_matches: ConceptMatch[];
   no_match: NoMatchEntry[];
+  standard_comparisons?: Record<string, StandardComparison>;
 }
 
 const systemMatchings = systemMatchingsData as Record<string, SystemMatching>;
@@ -201,9 +205,9 @@ export interface SystemVocabEntry {
   vocabDefinition: string;
   relationship: "value_mapping" | "same_standard";
   vocabularyName?: string;
-  mappedCount: number;
-  totalSystemValues: number;
-  unmappedCanonicalCount: number;
+  mappedCount: number | null;
+  totalSystemValues: number | null;
+  unmappedCanonicalCount: number | null;
 }
 
 /**
@@ -220,7 +224,7 @@ export function buildSystemIndex(): Record<string, SystemVocabEntry[]> {
         if (!index[systemId]) index[systemId] = [];
 
         if (isEnrichedMapping(mapping)) {
-          const mapped = mapping.values.filter((val) => val.maps_to !== null).length;
+          const mapped = countCodes(mapping, true);
           index[systemId].push({
             kind: "vocabulary",
             vocabId: vocabKey,
@@ -228,7 +232,7 @@ export function buildSystemIndex(): Record<string, SystemVocabEntry[]> {
             relationship: "value_mapping",
             vocabularyName: mapping.vocabulary_name,
             mappedCount: mapped,
-            totalSystemValues: mapping.values.length,
+            totalSystemValues: countCodes(mapping),
             unmappedCanonicalCount: mapping.unmapped_canonical?.length ?? 0,
           });
         } else {
@@ -258,9 +262,9 @@ export function buildSystemIndex(): Record<string, SystemVocabEntry[]> {
           vocabId: vocabKey,
           vocabDefinition: v.definition.en?.slice(0, 100) || "",
           relationship: "same_standard",
-          mappedCount: v.values.length,
-          totalSystemValues: v.values.length,
-          unmappedCanonicalCount: 0,
+          mappedCount: null,
+          totalSystemValues: null,
+          unmappedCanonicalCount: null,
         });
       }
     }
@@ -273,7 +277,7 @@ export function buildSystemIndex(): Record<string, SystemVocabEntry[]> {
         if (!index[systemId]) index[systemId] = [];
 
         if (isEnrichedMapping(mapping)) {
-          const mapped = mapping.values.filter((val) => val.maps_to !== null).length;
+          const mapped = countCodes(mapping, true);
           index[systemId].push({
             kind: "property",
             vocabId: p.id,
@@ -281,7 +285,7 @@ export function buildSystemIndex(): Record<string, SystemVocabEntry[]> {
             relationship: "value_mapping",
             vocabularyName: mapping.vocabulary_name,
             mappedCount: mapped,
-            totalSystemValues: mapping.values.length,
+            totalSystemValues: countCodes(mapping),
             unmappedCanonicalCount: mapping.unmapped_canonical?.length ?? 0,
           });
         }

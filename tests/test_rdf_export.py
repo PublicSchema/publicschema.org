@@ -240,26 +240,16 @@ class TestTurtleIntegration:
 
         assert len(g1) == len(g2)
 
-    def test_real_schema_turtle_has_skos_match_triples(self, real_result):
-        """Real schema Turtle contains SKOS match triples from external_equivalents.
-
-        Person has external_equivalents with exactMatch (SEMIC) and closeMatch (SPDCI),
-        so the Turtle should contain corresponding SKOS triples.
-        """
+    def test_legacy_bridge_preserves_references_from_current_term_documents(self, real_result):
+        """Native term documents expose alignments as informational links."""
         ttl = build_turtle(real_result)
         g = rdflib.Graph()
         g.parse(data=ttl, format="turtle")
 
         person_uri = rdflib.URIRef("https://publicschema.org/Person")
-        # At least one SKOS match triple on Person
-        skos_preds = [SKOS.exactMatch, SKOS.closeMatch, SKOS.broadMatch,
-                      SKOS.narrowMatch, SKOS.relatedMatch]
-        matches = []
-        for pred in skos_preds:
-            matches.extend(g.triples((person_uri, pred, None)))
-        assert len(matches) >= 1, (
-            "Person should have at least one SKOS match triple in Turtle"
-        )
+        semic = rdflib.URIRef("http://www.w3.org/ns/person#Person")
+        assert (person_uri, RDFS.seeAlso, semic) in g
+        assert (person_uri, SKOS.exactMatch, semic) not in g
 
 
 # ===========================================================================

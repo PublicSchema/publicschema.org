@@ -138,6 +138,14 @@ Reuse can be direct, adapted, or rejected.
 
 Record the decision. Reusing a mapping without recording its version and assumptions creates hidden risk.
 
+### Reading the published value crosswalks
+
+Use the source artifact and version recorded under `standard` in a vocabulary or property’s `system_mappings` in `vocabulary.json`. Check the external code system or country configuration in `target_value_set` where supplied. A row’s `maps_to` is a direct lookup from the listed system code to PublicSchema when the projection has an unambiguous exact pair in that direction without row-level caveats. Read the crosswalk’s overall notes before using any row in an adapter.
+
+A row with a `canonical_value` and null `maps_to` is a candidate for review. Its quality, direction and notes explain what evidence is needed. A null value on both projected fields indicates a code with no equivalent. Check `unmapped_source_values` for the reverse gaps and their reasons. Each source row’s quality describes the relationship of the external code to the PublicSchema code. For example, a broader external land-tenure code can collapse two PublicSchema values, so it cannot identify the original tenure value on import.
+
+For FHIR R4 PaymentNotice, check the code system and preserve the distinction between dispatch and receipt. Confirm the beneficiary when using `cleared` to derive PublicSchema `paid`. Financial reconciliation requires separate evidence. For shared standards, compare the code representations and membership used by the two deployments. OpenSPP’s `en` and PublicSchema’s `eng` both denote English under different ISO 639 code sets.
+
 ## Phase 4: Matching
 
 Matching proposes correspondences between source items and PublicSchema items.

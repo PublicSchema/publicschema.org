@@ -11,8 +11,12 @@ matches:
   api_endpoint: /api/v2/spp/Vocabulary/urn:iso:std:iso:3166
   confidence: high
   same_standard: true
-  notes: Both use ISO 3166-1 alpha-2 codes. OpenSPP adds three non-standard codes (XA=Stateless, XK=Kosovo,
-    ZZ=Unknown/Not Stated) not present in the v2 vocabulary.
+  standard_comparison:
+    standard: ISO 3166-1
+    publicschema_representation: Lowercase alpha-2 catalogue codes
+    external_representation: Uppercase alpha-2 codes (2024 snapshot)
+    set_relation: Different case and additional OpenSPP codes
+  notes: OpenSPP adds XA, XK and ZZ for statelessness, Kosovo and unknown country. Check membership and case before conversion.
   gaps:
     v2_only: []
     external_only:
@@ -26,8 +30,12 @@ matches:
   api_endpoint: /api/v2/spp/Vocabulary/urn:iso:std:iso:4217
   confidence: high
   same_standard: true
-  notes: Both use ISO 4217 alphabetic codes. OpenSPP XML is more complete (~180 codes) than the v2 sync
-    from the Six Group XML, but the code space is identical.
+  standard_comparison:
+    standard: ISO 4217
+    publicschema_representation: Lowercase alphabetic catalogue codes from the SIX list
+    external_representation: Uppercase alphabetic codes (2024 snapshot)
+    set_relation: Membership varies by snapshot
+  notes: Compare the code lists used by each deployment, including their treatment of withdrawn currencies.
   gaps:
     v2_only: []
     external_only: []
@@ -38,14 +46,16 @@ matches:
   api_endpoint: /api/v2/spp/Vocabulary/urn:iso:std:iso:639
   confidence: high
   same_standard: true
-  notes: Both use ISO 639-1 two-letter codes. OpenSPP adds three non-standard codes (sgn, und, zxx) for
-    sign language, undetermined, and no linguistic content.
+  standard_comparison:
+    standard: ISO 639 language codes
+    publicschema_representation: ISO 639:2023 Set 3, three-letter codes
+    external_representation: Set 1 two-letter codes plus sgn, und and zxx (2024 snapshot)
+    set_relation: Different representations requiring conversion
+  notes: English is en in OpenSPP and eng in PublicSchema. Both have und and zxx. Check how a deployment represents sign languages.
   gaps:
     v2_only: []
     external_only:
     - sgn
-    - und
-    - zxx
 - v2_vocabulary: occupation
   external_vocabulary: Occupation (ISCO-08)
   surface: rest_api_v2
@@ -53,8 +63,12 @@ matches:
   api_endpoint: /api/v2/spp/Vocabulary/urn:ilo:isco:08
   confidence: high
   same_standard: true
-  notes: Both use ISCO-08 codes. OpenSPP exposes two levels (major groups and sub-major groups, 53 codes
-    total). The v2 vocabulary is synced from the same ILO standard.
+  standard_comparison:
+    standard: ISCO-08 (2008)
+    publicschema_representation: Major, sub-major, minor and unit group codes
+    external_representation: Major and sub-major groups only by default
+    set_relation: Partial coverage of ISCO-08 levels
+  notes: OpenSPP ships 53 group codes. Check local extensions before converting three- or four-digit codes.
   gaps:
     v2_only: []
     external_only: []
@@ -341,15 +355,10 @@ matches:
   surface: internal_model
   api_coverage: none
   external_source: spp_base/models/res_partner.py#res_partner.gender
-  confidence: high
-  notes: The res.partner.gender text enum ('male', 'female', 'other') exists in the internal model but
-    is not exposed through the REST API in this form. The API projects partner.gender into Individual.gender
-    as a CodeableConcept using ISO 5218 numeric codes (see the sex mapping above). This entry is retained
-    to document the internal-model shape; integrators consuming the API should use the sex mapping.
-  value_mapping:
-    male: male
-    female: female
-    other: other
+  confidence: low
+  notes: The internal field comparison requires the field definition and a versioned deployment.
+    The REST API coding uses ISO 5218. Check the biological-sex crosswalk for that coding and keep
+    an administrative-gender field separate.
   gaps:
     v2_only:
     - not_stated

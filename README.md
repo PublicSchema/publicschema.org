@@ -2,26 +2,27 @@
 
 **[publicschema.org](https://publicschema.org)**
 
-Common definitions for public service delivery. Built so programs can coordinate, share data, and reach the people they serve.
+An open draft reference model for registry and public-service data exchange.
 
 ## What this is
 
-Service delivery systems collect similar data about the same people, but model it differently. PublicSchema provides a shared language: stable definitions, reusable properties, and standardized vocabularies that systems can adopt incrementally.
+PublicSchema documents terms for selected registry and public-service exchanges. Its examples cover registry records, identifiers, program enrollment and public-service decisions. Sector models and system crosswalks have their own maturity and evidence. To specify an exchange, agree on a profile that selects fields, code sets, validation rules and the authorities that can issue the data.
 
 ## What's in the vocabulary
 
-- **Concepts**: semantic entities (Person, Enrollment, PaymentEvent, ...) with clear definitions written for policy practitioners, not developers.
-- **Properties**: named, typed fields that apply to one or more concepts. Defined once and reused.
-- **Vocabularies**: controlled value sets. References international standards (ISO, UN) where they exist. Defines canonical sets where they don't.
-- **Credential schemas**: Verifiable Credential templates for secure data exchange.
+- **Concepts and properties** describe entities, records, assertions and events with named terms and documented meanings.
+- **Controlled vocabularies** define code sets and link to source standards where applicable. System comparisons document scope, gaps and reviewed translations.
+- **Validation artifacts** include JSON Schemas for individual records, SHACL shapes for RDF graphs and draft claim schemas for three SD-JWT VC use cases.
 
-Every element gets a stable URI. Everything is optional. Systems adopt what they need.
+The RDF vocabulary defines terms independently of record constraints. The JSON Schema and SHACL downloads implement the draft reference shapes. Use a named profile for your exchange and pin the artifact versions used to validate it. See [the publication decision](decisions/029-vocabulary-and-exchange-contracts.md) and [the extension guide](docs/extension-mechanism.md).
 
 ## Quick start
 
 ### Browse the vocabulary
 
 Visit [publicschema.org](https://publicschema.org) to explore concepts, properties, and vocabularies.
+
+After building, unpack `dist/linkml-source.zip` and import its root `publicschema.yaml` with LinkML. The archive is also served at `/linkml-source.zip` by the built site. See [Versioning and maturity](docs/versioning-and-maturity.md).
 
 ### Build locally
 

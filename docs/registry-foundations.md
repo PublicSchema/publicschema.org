@@ -207,3 +207,26 @@ FHIR fact, a dated `AssetPartyRole`, an `AssetAddressAssignment`, or an unmapped
 retains its source evidence. A premises-only accreditation, historical responsibility,
 service effective period and capacity measure each need an explicit mapping decision. Root
 `ServiceCapacityObservation` has no automatic FHIR mapping.
+
+
+## Qualified identifier and identity exchange
+
+An `Identifier` is an unqualified value with a scheme. Its presence in `identifiers` proves
+neither assignment to the subject, the issuer's authority nor current validity. An
+`IdentityDocument` is a document, which may carry an identifier. An `IdentifierAssignment`
+links the value to its subject and issuer with `start_date` and optional inclusive `end_date`.
+Its optional `recorded_at` and `evidence_assertions` preserve the statement's recording and
+supporting sources. Retain separate assignments on reissue and expiry instead of replacing
+an old value with the latest one. Missing issuer or dates cannot be reconstructed from a bare
+identifier. ADMS and DCI mappings are close correspondences, with these structural and
+assurance limits, rather than assertions of exact interchangeability.
+
+The [synthetic social-protection exchange](../examples/social-protection-exchange/README.md)
+checks inclusive identifier expiry and reissue, household or person decision subjects,
+conditional proxy respondents, minimum identity disclosure and qualified status history.
+These are named local conformance rules. They do not establish national eligibility policy,
+legal authority, identity proofing, source authenticity or permission to disclose personal data.
+For a real exchange, agree on the minimum fields, accepted authorities, immutable source
+versions and correction rules with the receiver. The base vocabulary still accepts partial
+records, including an empty Registration. That is a description-level limit, not a claim that
+such a record is a complete submission.

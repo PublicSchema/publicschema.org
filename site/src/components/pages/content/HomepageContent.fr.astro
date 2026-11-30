@@ -23,11 +23,10 @@ const {
   <div class="h3-hero-inner">
     <h1><span class="h3-hero-public">Public</span>Schema</h1>
     <p class="h3-hero-lead">
-      Les systèmes publics conservent des enregistrements sur les mêmes personnes, lieux,
-      organisations et biens. PublicSchema leur donne un langage commun : des définitions
-      partagées pour les concepts, les champs et les codes de valeur, de l'état civil et
-      la protection sociale au foncier, à l'agriculture et à la fiscalité.
-      Prenez-les comme point de départ, puis adaptez-les et étendez-les au contexte de votre pays.
+      Un modèle de référence ouvert, en cours d’élaboration, pour les registres administratifs
+      et les services publics. PublicSchema définit des concepts, des champs et des codes pour
+      l’état civil, la protection sociale, le foncier, l’agriculture et la fiscalité.
+      Servez-vous-en pour concevoir et tester un échange adapté à votre contexte.
     </p>
     <div class="h3-hero-cta">
       <a href="#domains" class="btn btn-primary">Explorer les domaines</a>
@@ -145,16 +144,14 @@ const {
       </svg>
       <div class="h3-diagram-label">
         <strong>Avec définitions partagées</strong>
-        Chaque système établit sa correspondance une fois vers le vocabulaire partagé
+        Chaque système établit ses correspondances avec une référence commune.
       </div>
     </div>
   </div>
 
   <p>
-    PublicSchema ne prescrit pas quelle représentation est la bonne. Il vous offre
-    un point de référence commun pour voir les différences, choisir ce qui correspond
-    à votre contexte, et l'étendre là où votre contexte en a besoin. Adoptez ce qui
-    fonctionne ; laissez le reste.
+    Comparez la façon dont chaque système représente les mêmes informations. Choisissez
+    les termes utiles à l’échange et documentez les différences entre les systèmes.
   </p>
 </div>
 
@@ -163,9 +160,8 @@ const {
   <div class="h3-band-inner">
     <h2>Contenu du schéma</h2>
     <p class="h3-band-lead">
-      PublicSchema est un ensemble partagé de définitions. Quand un système parle de
-      « Personne », « Exploitation agricole » ou « Enregistrement », un autre système qui utilise le même
-      schéma sait exactement ce dont il s'agit, pas seulement quels champs attendre.
+      Le catalogue précise le sens des concepts, comme Personne, Exploitation agricole et
+      Enregistrement, leurs propriétés et les codes de leurs vocabulaires.
     </p>
 
     <div class="h3-principles">
@@ -177,7 +173,7 @@ const {
       <div class="h3-principle">
         <span class="h3-principle-num">02</span>
         <h3>Utilisez ce qui convient</h3>
-        <p>Tout est optionnel. Adoptez les parties dont vous avez besoin, étendez le reste.</p>
+        <p>Choisissez les termes utiles. Le profil fixe les exigences de l’échange.</p>
       </div>
       <div class="h3-principle">
         <span class="h3-principle-num">03</span>
@@ -186,8 +182,8 @@ const {
       </div>
       <div class="h3-principle">
         <span class="h3-principle-num">04</span>
-        <h3>Citable, de façon permanente</h3>
-        <p>Chaque définition possède une adresse web stable qui peut être référencée ou intégrée à une attestation numérique.</p>
+        <h3>Définitions avec URI de référence</h3>
+        <p>Identifiez chaque définition par son URI. Citez la version utilisée dans votre profil.</p>
       </div>
     </div>
 
@@ -279,18 +275,12 @@ const {
 <!-- Grounded in evidence -->
 <div class="h3-evidence">
   <div class="h3-evidence-inner">
-    <h2>Ancré dans des données probantes</h2>
+    <h2>Comparaisons de systèmes et de normes</h2>
     <p>
-      PublicSchema est fondé sur une analyse comparative de systèmes réels et
-      de normes : la protection sociale (OpenSPP, openIMIS), l'état civil
-      (OpenCRVS), la santé (DHIS2, FHIR), les enquêtes auprès des ménages
-      (DHS, MICS, LSMS-ISA, Washington Group), les limites humanitaires
-      (OCHA COD-AB), les paiements et l'échange de données (DCI, GovStack),
-      et les Vocabulaires de base de l'UE (SEMIC). Lorsque des normes
-      internationales (ISO pour le genre, les pays, les devises) couvrent le
-      domaine, nous nous y référons. Lorsqu'elles n'existent pas, nous
-      définissons un ensemble commun fondé sur le fonctionnement réel de ces
-      systèmes.
+      Le catalogue s’appuie sur des normes publiées et des systèmes documentés dans l’état
+      civil, la protection sociale, la santé, l’agriculture, les paiements et d’autres domaines.
+      Les tables de correspondance documentent les sources disponibles pour des versions et des
+      listes de codes précises, ainsi que les conditions et les lacunes.
     </p>
     <div class="h3-systems">
       {systems.map((s) => (
@@ -321,9 +311,8 @@ const {
     <div class="h3-persona">
       <h3>&ldquo;Je développe ou maintiens des intégrations entre systèmes&rdquo;</h3>
       <p>
-        Vous avez besoin de noms de champs et de codes de valeur partagés pour que les systèmes échangent des données
-        sans couches de traduction sur mesure. Établissez la correspondance de votre système avec PublicSchema une fois ;
-        tout autre système déjà mis en correspondance devient interopérable.
+        Utilisez le modèle de référence pour comparer les champs et les codes. Vérifiez
+        les correspondances applicables à vos versions, puis testez le profil d’échange convenu.
       </p>
       <div class="h3-persona-links">
         <a href={localePath('/handbook/map-existing-systems/', locale)}>Mettre en correspondance un système existant</a>
@@ -333,11 +322,9 @@ const {
     <div class="h3-persona">
       <h3>&ldquo;Je conçois un nouveau système ou je rédige ses exigences&rdquo;</h3>
       <p>
-        Vous avez besoin de spécifications d'interopérabilité concrètes pour votre appel d'offres, pas
-        simplement « le système doit être interopérable ». Citez les propriétés et codes de valeur de PublicSchema
-        pour que les fournisseurs disposent d'une cible vérifiable. Là où votre pays a besoin
-        de plus (types de tenure locaux, catégories de prestations, identifiants hérités), étendez
-        PublicSchema dans votre propre espace de noms ; l'interopérabilité est préservée.
+        Donnez aux fournisseurs un profil d’échange vérifiable. Précisez la version de
+        PublicSchema, les propriétés retenues et les codes autorisés. Décrivez les extensions
+        locales et fournissez des exemples pour les tests de réception.
       </p>
       <div class="h3-persona-links">
         <a href={localePath('/handbook/design-new-system/', locale)}>Concevoir un nouveau système</a>

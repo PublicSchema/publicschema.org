@@ -1,26 +1,23 @@
-"""Invariants for Enrollment and Grievance as Event subtypes.
+"""Occurrence classification excludes enduring enrollment participation.
 
-Event is the abstract supertype for timestamped occurrence records. Enrollment
-(the act of registering a beneficiary) and Grievance (a filing) are both events
-and must declare Event as their supertype. The Event concept must list them as
-subtypes to keep the hierarchy symmetric.
+A grievance filing is an Event. Enrollment identifies the continuing relation
+whose state is described by dated EnrollmentStatusAssertion records.
 """
 from __future__ import annotations
 
 from tests.schema_reader import concept, subtypes_of
 
 
-class TestEnrollmentAndGrievanceAreEvents:
-    def test_enrollment_supertype_is_event(self):
-        data = concept("sp/Enrollment")
-        assert data["supertypes"] == ["Event"]
+def test_enrollment_has_no_occurrence_supertype():
+    assert concept("sp/Enrollment")["supertypes"] == []
+    assert "sp/Enrollment" not in subtypes_of("Event")
 
-    def test_grievance_supertype_is_event(self):
-        data = concept("sp/Grievance")
-        assert data["supertypes"] == ["Event"]
 
-    def test_event_lists_enrollment_as_subtype(self):
-        assert "sp/Enrollment" in subtypes_of("Event")
+def test_status_assertion_is_a_statement_not_a_change_event():
+    assert concept("sp/EnrollmentStatusAssertion")["supertypes"] == []
+    assert "sp/EnrollmentStatusAssertion" not in subtypes_of("Event")
 
-    def test_event_lists_grievance_as_subtype(self):
-        assert "sp/Grievance" in subtypes_of("Event")
+
+def test_grievance_filing_remains_an_event():
+    assert concept("sp/Grievance")["supertypes"] == ["Event"]
+    assert "sp/Grievance" in subtypes_of("Event")

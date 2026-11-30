@@ -1,72 +1,41 @@
 # Versionado y madurez
 
-## Por qué importa la estabilidad
+Para interpretar un registro anterior, el receptor necesita el contexto que expandía los nombres de los campos, el vocabulario que definía los códigos y el perfil de validación. Registre la revisión de las fuentes y conserve esos archivos con los datos del intercambio. El IRI de un término no especifica esas versiones.
 
-Los URIs estables son esenciales para la compatibilidad de las credenciales verificables. Una credencial emitida hoy debe seguir siendo verificable años después. Si un URI cambia o desaparece, cada credencial que lo referencie se vuelve irresoluble.
+## Madurez de los elementos
 
-## Dos ejes de versionado
+El catálogo indica la madurez de conceptos, propiedades y vocabularios. Una versión puede incluir los tres niveles.
 
-"¿Es seguro usar este elemento?" y "¿contra qué instantánea estoy construyendo?" son preguntas distintas. PublicSchema las responde de forma independiente.
+![Una instantánea puede incluir elementos con distintos niveles de madurez](/images/versioning-axes.svg)
 
-![Una versión es una instantánea heterogénea que contiene entidades en diferentes niveles de madurez](/images/versioning-axes.svg)
+| Nivel | Política de cambios |
+|---|---|
+| Borrador | Las definiciones y los identificadores pueden cambiar con aviso previo. |
+| Uso experimental | Los equipos deben recibir aviso antes de un cambio incompatible y disponer de una vía de migración cuando se retire un identificador. |
+| Normativo | Un cambio de significado requiere un identificador nuevo. |
 
-### Madurez por entidad
+Una propiedad y el concepto que la utiliza pueden tener distintos niveles de madurez. Por ejemplo, un intercambio puede conservar la definición de la fecha de inscripción aunque cambien los campos obligatorios de una inscripción. Las listas de códigos publicadas indican la madurez del vocabulario. Si el intercambio exige la aprobación de cada código, esa decisión debe constar en su perfil.
 
-Cada concepto, propiedad y valor de vocabulario lleva un nivel de madurez:
+## Cambios y compatibilidad
 
-| Nivel | Significado | Qué puede cambiar |
-|---|---|---|
-| **Borrador** | Propuesto, abierto a comentarios. | Puede renombrarse, reestructurarse o eliminarse. |
-| **Uso experimental** | Suficientemente estable para adoptantes tempranos. | Los cambios incompatibles requieren aviso previo. |
-| **Normativo** | Bloqueado. Apto para producción. | Los cambios requieren un nuevo URI. |
+El campo `version` de `schema/publicschema.yaml` indica la versión de las fuentes. Las versiones de parche cubren correcciones y traducciones. Las versiones menores pueden introducir términos y revisar borradores. Los cambios incompatibles en términos de uso experimental o normativos requieren instrucciones de migración explícitas.
 
-La madurez progresa en una sola dirección. Un concepto en uso experimental no regresará a borrador. Tres niveles (no cinco, como en el FMM 0-5 de FHIR) corresponden a un modelo mental claro: experimental, primeros adoptantes, estable.
+Añadir un código conserva los identificadores existentes. Un receptor que valide con una versión anterior de una lista cerrada rechazará los registros que contengan el nuevo código. Acuerden qué versión corresponde al intercambio, si el receptor puede conservar códigos desconocidos y cuándo pueden los productores empezar a enviarlos. Renombrar, eliminar o reinterpretar un código requiere una migración explícita. Un término relacionado de otro vocabulario puede tener un alcance diferente.
 
-La madurez aplica a los valores de vocabulario individuales, no solo a los vocabularios. Un vocabulario normativo puede contener un valor borrador. Los valores borrador no deben aparecer en credenciales de producción.
+El compromiso de persistencia de los URI comienza cuando se publica un término para uso experimental. Consulte la ficha del término y las instrucciones de migración para conocer el sustituto, la fecha y cualquier cambio de significado. La indicación de un sustituto por sí sola no establece equivalencia. [Disposiciones de migración de dominios](../domain-migration.md)
 
-**Madurez a nivel de vocabulario frente a madurez a nivel de valor.** Son dos cosas distintas. La madurez a nivel de vocabulario (el campo `maturity` en el archivo YAML del vocabulario) rige el contrato para el vocabulario en su conjunto: ¿pueden los códigos ser renombrados, eliminados o cambiar su significado? La madurez a nivel de valor rige cada código individual dentro de ese vocabulario. Un vocabulario marcado como `candidate` (uso experimental) puede seguir creciendo de forma acumulativa: se pueden añadir nuevos valores (añadir nunca es un cambio incompatible) aunque los valores existentes estén bloqueados en su significado actual. Los cambios incompatibles en los valores existentes, como renombrar un código, eliminarlo o cambiar lo que significa, aplican la disciplina de cambios incompatibles de todo el vocabulario, independientemente del marcador de madurez propio del valor. Concretamente: `consent-status` está actualmente en `draft` (borrador) a nivel de vocabulario porque se espera que el conjunto de valores crezca con el tiempo (valores como `suspended`, `pending-verification` o `pending-witness` podrían añadirse a medida que los programas de campo informen sus necesidades). Los valores individuales que lo componen, como `given` y `withdrawn`, tienen significados fijados por el alineamiento DPV y no cambiarán semánticamente aunque el vocabulario crezca.
+## Versiones del contexto
 
-**La madurez es por elemento, no por cadena de dependencia.** La madurez de una propiedad o de un vocabulario depende de la estabilidad del contrato de ese elemento, no de la madurez de los conceptos que lo referencian. Un campo de fecha como `enrollment_date` puede ser normativo aun cuando el concepto `Enrollment` que lo usa siga siendo candidate: el contrato de la propiedad es "una fecha en formato ISO 8601 que marca cuándo comenzó una inscripción", lo cual es estable independientemente de cuántas propiedades más pueda adquirir `Enrollment`. De igual modo, un vocabulario controlado como `sp/grievance-type` puede ser normativo mientras el concepto `Grievance` sea candidate, porque el contrato del vocabulario es el conjunto de códigos y sus significados, no la forma más amplia del concepto que lo usa. Lo que una propiedad/un vocabulario normativo fija es su propia forma y semántica; lo que permanece candidate a nivel de concepto es el conjunto global de propiedades y relaciones del concepto. Romper la forma del concepto no rompe la propiedad normativa: añadir, quitar o renombrar propiedades en `Grievance` no invalida el URI, la definición ni el conjunto de valores de `grievance_type`. Si la propia definición de la propiedad debe cambiar, eso sigue activando las reglas de madurez de la propiedad (ADR + nuevo URI si es normativa).
+El contexto de borrador en `/ctx/draft.jsonld` puede cambiar. Archive los bytes usados para interpretar un documento histórico. Las fuentes del sitio incluyen el contexto exacto de la versión 0.3.0 en `/ctx/0.3.0.jsonld`. Su huella SHA-256 es `231382b4daee6fbb1b48f7a3789a03eba2a213240e31429044db5e8a512b96ac`.
 
-### Versionado de versiones
+En ese contexto, `alternateName` se expande a `https://publicschema.org/preferred_name`. Para volver a interpretar un documento original que hacía referencia a la URL del borrador, configure el cargador de documentos JSON-LD para que devuelva el contexto archivado al solicitar esa URL. Así se conservan el documento original y su interpretación. Compruebe la disponibilidad de los archivos en el despliegue que utilice.
 
-Semver en `_meta.yaml`:
+## Fuentes e instantáneas de versiones
 
-- **Parche** (0.1.1): corregir definiciones, añadir traducciones, corregir correspondencias de sistemas.
-- **Menor** (0.2.0): añadir conceptos, propiedades o vocabularios. Promover niveles de madurez.
-- **Mayor** (1.0.0): cambios incompatibles en entidades de uso experimental o normativas.
+Descomprima `linkml-source.zip` y abra el archivo `publicschema.yaml` de su raíz con LinkML. El paquete conserva las rutas relativas de los módulos importados, incluidos los modelos externos parciales utilizados en la elaboración del esquema. El entorno de ejecución de LinkML proporciona `linkml:types`. El vocabulario RDF publicado y las formas de validación de registros tienen un alcance más limitado que el esquema fuente.
 
-Una versión es una instantánea heterogénea: la versión 0.3.0 puede contener entidades normativas, de uso experimental y borrador. El número de versión no dice nada sobre la estabilidad de las entidades individuales; el campo de madurez sí lo hace.
-
-## Cómo evolucionan las cosas
-
-**Añadir valores es seguro.** Los consumidores existentes que no reconozcan un nuevo código lo ignorarán.
-
-**Renombrar o eliminar valores es un cambio incompatible.** En borrador: aceptable con aviso. En uso experimental: requiere un período de obsolescencia. En normativo: requiere una nueva versión del vocabulario.
-
-**Cuando se añade un nuevo dominio:**
-
-1. Revise los vocabularios universales para detectar valores que tendrían un significado diferente en el nuevo dominio.
-2. Cree vocabularios con alcance de dominio solo cuando sea necesario, no de forma preventiva.
-
-## Versionado del contexto
-
-El contexto JSON-LD está versionado: `ctx/draft.jsonld` durante la pre-versión, luego `ctx/v0.1.jsonld`, `ctx/v1.jsonld`, etc. Las versiones anteriores permanecen resolubles indefinidamente. Dentro de una versión, solo se hacen cambios aditivos. Eliminar o renombrar un término requiere una nueva versión del contexto.
-
-## Persistencia de URI
-
-Cada elemento obtiene un URI estable:
-
-- Conceptos: `https://publicschema.org/Person`, `https://publicschema.org/sp/Enrollment`
-- Propiedades: `https://publicschema.org/given_name`
-- Vocabularios: `https://publicschema.org/vocab/gender-type`
-
-Una vez publicado en uso experimental o superior, un URI no será eliminado. Los términos obsoletos continúan resolviendo con metadatos que indican el reemplazo.
-
-Publicar un borrador en el sitio no inicia esa garantía de persistencia: sus URI todavía pueden cambiar con aviso previo. La publicación en el nivel «Uso experimental» (`candidate`) marca el inicio de la garantía; el nivel normativo también fija el significado, como se describe arriba. Quienes utilicen borradores deberían fijar una revisión de las fuentes y consultar las [disposiciones de migración de dominios](../domain-migration.md) antes de actualizar. Un reemplazo documentado explica el cambio, pero no establece por sí solo una equivalencia semántica.
+Tras la compilación, `uv run --locked python -m build.release schema dist releases` prepara una instantánea local en `releases/<version>/`. El comando comprueba la versión generada y compara cada archivo del paquete con las fuentes LinkML seleccionadas. Si compiló con `--linkml-dir`, pase ese directorio como primer argumento a `build.release`. El comando escribe una huella por archivo en `SHA256SUMS`. Ejecute `shasum -a 256 -c SHA256SUMS` en el directorio de la instantánea para verificar los archivos. El índice local es `releases/versions.json`. Publicar la instantánea en una URL pública persistente requiere una operación independiente.
 
 ## Licencia
 
-El modelo de referencia en `schema/` está licenciado bajo **CC-BY-4.0**. Las herramientas de construcción y las pruebas bajo **Apache-2.0**.
-
-CC-BY-4.0 se eligió sobre CC0 (pierde el seguimiento de atribución) y CC-BY-SA (la cláusula CompartirIgual desalienta la adopción por parte de gobiernos e integradores corporativos). Incrustar la URL del contexto JSON-LD satisface el requisito de atribución.
+El modelo de referencia de `schema/` tiene licencia **CC-BY-4.0**. Las herramientas de compilación y las pruebas tienen licencia **Apache-2.0**.

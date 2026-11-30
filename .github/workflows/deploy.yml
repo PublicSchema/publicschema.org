@@ -29,6 +29,11 @@ jobs:
       - name: Validate schema
         run: uv run --locked python -m build.validate
 
+      - name: Validate external mappings
+        run: |
+          uv run --locked python -m build.validate_matchings
+          uv run --locked python -m build.validate_crosswalks
+
       - name: Lint schema content
         run: uv run --locked python -m build.lint
 

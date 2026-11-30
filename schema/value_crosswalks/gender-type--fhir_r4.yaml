@@ -6,6 +6,7 @@ source_value_set:
 target_value_set:
   id: AdministrativeGender
   source_id: fhir_r4
+  system_uri: http://hl7.org/fhir/administrative-gender
 pairs:
 - source_value: male
   target_value: male
@@ -19,10 +20,15 @@ pairs:
   target_value: other
   quality: exact
   target_label: Other
-- source_value: not_stated
+- source_value: null
   target_value: unknown
-  quality: exact
+  quality: unmapped
   target_label: Unknown
+  unmapped_reason: FHIR unknown records an applicable value that is unknown. PublicSchema not_stated also includes declined disclosure.
+- source_value: not_stated
+  target_value: null
+  quality: unmapped
+  unmapped_reason: The FHIR administrative gender code system has no code for declined disclosure.
 standard:
   source_id: fhir_r4
   uri: https://hl7.org/fhir/R4/codesystem-administrative-gender.json
@@ -34,3 +40,4 @@ standard:
   redistribution: permitted under CC0-1.0 (no restrictions)
   retrieved_at: "2026-05-12"
   source_sha256: eac25a89140f028bb7872a165cf39438dd5a5c779d9385eb6997f567e4fa6efa
+notes: This crosswalk compares administrative gender only. It applies to the listed FHIR R4 code system.

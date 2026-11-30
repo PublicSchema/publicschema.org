@@ -8,11 +8,12 @@ type: dataset
 url: "https://publicschema.org"
 repository-code: "https://github.com/PublicSchema/publicschema.org"
 license:
-  - CC-BY-SA-4.0
+  - CC-BY-4.0
   - Apache-2.0
 abstract: >-
-  Common definitions for public service delivery. Built so programs can
-  coordinate, share data, and reach the people they serve.
+  An open draft reference model for government registries and public services.
+  It provides concepts, properties and controlled vocabularies that adopters can
+  select when defining exchange profiles.
 keywords:
   - social protection
   - public service delivery

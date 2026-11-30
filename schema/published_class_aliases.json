@@ -47,6 +47,7 @@
   "EducationProvider": "https://publicschema.org/edu/EducationProvider",
   "EligibilityDecision": "https://publicschema.org/sp/EligibilityDecision",
   "Enrollment": "https://publicschema.org/sp/Enrollment",
+  "EnrollmentStatusAssertion": "https://publicschema.org/sp/EnrollmentStatusAssertion",
   "Entitlement": "https://publicschema.org/sp/Entitlement",
   "EnvironmentalFacility": "https://publicschema.org/environment/EnvironmentalFacility",
   "Event": "https://publicschema.org/Event",

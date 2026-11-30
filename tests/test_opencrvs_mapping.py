@@ -348,12 +348,9 @@ class TestLockedDecisions:
         assert entry is not None, "crvs/registration-status missing from matches"
         assert entry.get("surface") == "event_v2"
         assert entry.get("external_vocabulary") == "EventStatus"
-        # EventStatus has exactly 5 values; check they are all mapped
-        mapped = set(entry.get("value_mapping", {}).keys())
-        expected = {"CREATED", "NOTIFIED", "DECLARED", "REGISTERED", "ARCHIVED"}
-        assert mapped == expected, (
-            f"EventStatus value_mapping keys should be exactly {expected}; got {mapped}"
-        )
+        # EventStatus includes pre-declaration states and qualified matches.
+        assert entry["value_mapping"] == {"REGISTERED": "registered"}
+        assert set(entry["gaps"]["external_only"]) == {"CREATED", "NOTIFIED"}
 
     def test_registration_status_has_unmapped_canonicals(self, matching, all_vocabularies):
         """cancelled and corrected exist in PublicSchema but not in EventStatus."""

@@ -102,19 +102,15 @@ classes:
   Person:
     class_uri: publicschema:Person
     title: Person
-    description: 'The unique individual human being who is a subject of record. Person is the persistent, indivisible unit of identity in registries; operational statuses
-      such as Registrant, Applicant, or Beneficiary are transient roles defined by the person''s relationship
-      to a specific Program, not properties of the person themselves. A person who runs a business that
-      the register of its jurisdiction does not treat as a distinct body, such as many sole traders, remains
-      a Person; the business is an Organization only where the register treats it as one.
-
-      '
+    description: "The unique individual human being who is a subject of record. Person is the persistent, indivisible unit of identity in registries; operational statuses such as Registrant, Applicant, or Beneficiary are transient roles defined by the person's relationship to a specific Program, not properties of the person themselves. A person who runs a business that the register of its jurisdiction does not treat as a distinct body, such as many sole traders, remains a Person; the business is an Organization only where the register treats it as one. Contextual fields such as pregnancy, functioning, displacement and employment are summaries, not timeless identity facts. An exchange profile limits disclosure and states their observation time, source, purpose and freshness. Preserve dated observations separately using Profile where applicable."
     is_a: Party
     mixins:
     - Agent
     slots:
     - date_of_birth
+    - date_of_birth_known
     - date_of_death
+    - date_of_death_known
     - country_of_birth
     - given_name
     - family_name
@@ -154,17 +150,8 @@ classes:
     annotations:
       label_es: Persona
       label_fr: Personne
-      description_es: El individuo único que es sujeto de registro. La persona es la unidad indivisible y persistente de identidad en los registros; los estados operacionales
-        como inscrito, solicitante o beneficiario son roles transitorios definidos por la relación de
-        la persona con un programa específico. Una persona que explota un negocio que el registro de su
-        jurisdicción no trata como un organismo distinto, como muchos comerciantes individuales, sigue
-        siendo una Person; el negocio es una Organization solo cuando el registro lo trata como tal.
-      description_fr: L'individu unique qui fait l'objet d'un enregistrement. La personne est l'unité indivisible et persistante d'identité dans les registres. Les
-        statuts opérationnels tels que Registrant, demandeur ou bénéficiaire sont des rôles transitoires
-        définis par la relation de la personne à un programme spécifique. Une personne qui exploite une
-        activité que le registre de sa juridiction ne traite pas comme un organisme distinct, comme de
-        nombreux entrepreneurs individuels, reste une Person ; l'activité n'est une Organization que lorsque
-        le registre la traite comme telle.
+      description_es: "El individuo único que es sujeto de registro. La persona es la unidad indivisible y persistente de identidad en los registros; los estados operacionales como inscrito, solicitante o beneficiario son roles transitorios definidos por la relación de la persona con un programa específico. Una persona que explota un negocio que el registro de su jurisdicción no trata como un organismo distinto, como muchos comerciantes individuales, sigue siendo una Person; el negocio es una Organization solo cuando el registro lo trata como tal. Los campos contextuales como embarazo, funcionamiento, desplazamiento y empleo son resúmenes, no hechos de identidad permanentes. Un perfil de intercambio limita la divulgación y precisa su fecha de observación, fuente, finalidad y vigencia. Conservar observaciones fechadas por separado mediante Profile cuando corresponda."
+      description_fr: "L'individu unique qui fait l'objet d'un enregistrement. La personne est l'unité indivisible et persistante d'identité dans les registres. Les statuts opérationnels tels que Registrant, demandeur ou bénéficiaire sont des rôles transitoires définis par la relation de la personne à un programme spécifique. Une personne qui exploite une activité que le registre de sa juridiction ne traite pas comme un organisme distinct, comme de nombreux entrepreneurs individuels, reste une Person ; l'activité n'est une Organization que lorsque le registre la traite comme telle. Les champs contextuels tels que grossesse, fonctionnement, déplacement et emploi sont des résumés, non des faits d'identité intemporels. Un profil d'échange limite la divulgation et précise la date d'observation, la source, la finalité et la fraîcheur. Conserver séparément les observations datées avec Profile lorsque cela s'applique."
       featured: true
       external_alignments_json: '[{"label": "Person", "match": "exact", "uri": "http://www.w3.org/ns/person#Person",
         "vocabulary": "Core Person", "vocabulary_id": "semic"}, {"label": "Person", "match": "close",
@@ -185,8 +172,8 @@ classes:
         "system_count": 6, "total_systems": 6}'
       property_groups_json: '[{"category": "identity", "properties": ["name", "identifiers", "identity_documents",
         "given_name", "family_name", "given_name_at_birth", "family_name_at_birth", "preferred_name",
-        "patronymic_name", "matronymic_name"]}, {"category": "demographics", "properties": ["date_of_birth",
-        "date_of_death", "country_of_birth", "sex", "gender", "nationality", "marital_status", "number_of_spouses",
+        "patronymic_name", "matronymic_name"]}, {"category": "demographics", "properties": ["date_of_birth", "date_of_birth_known",
+        "date_of_death", "date_of_death_known", "country_of_birth", "sex", "gender", "nationality", "marital_status", "number_of_spouses",
         "religion", "ethnic_group", "pregnancy_status", "displacement_status", "functioning_status", "nutrition_status"]},
         {"category": "education", "properties": ["education_level", "literacy"]}, {"category": "employment",
         "properties": ["occupation", "employment_status", "status_in_employment", "industry"]}, {"category":
@@ -421,44 +408,26 @@ classes:
   Identifier:
     class_uri: publicschema:Identifier
     title: Identifier
-    description: 'A coded value assigned to an entity within an identification scheme. Identifiers disambiguate
-      entities such as persons, groups, locations, administrative areas, or records within a specific
-      registry or catalog. The identifier is the value and its scheme; documents that carry identifiers
-      (passports, national ID cards, beneficiary cards) are modeled separately as IdentityDocument.
-
-      '
+    description: "A coded value within an identification scheme, carried as an unqualified identifier claim. Value and scheme alone do not prove assignment to a subject, issuing authority or validity. Use IdentifierAssignment to exchange those facts. IdentityDocument describes a document carrying identifiers, not the assignment itself."
     slots:
     - identifier_value
     - identifier_scheme_id
     - identifier_scheme_name
     - identifier_type
     status: bibo:status/published
-    exact_mappings:
+    close_mappings:
     - adms:Identifier
     - dci:data/Identifier
     annotations:
       label_es: Identificador
       label_fr: Identifiant
-      description_es: Un valor codificado asignado a una entidad dentro de un esquema de identificación.
-        Los identificadores distinguen entidades como personas, grupos, ubicaciones, áreas administrativas
-        o registros dentro de un registro o catálogo específico. El identificador es el valor y su esquema;
-        los documentos que portan identificadores (pasaportes, tarjetas de identidad nacional, tarjetas
-        de beneficiario) se modelan separadamente como IdentityDocument.
-      description_fr: Une valeur codée attribuée à une entité au sein d'un schéma d'identification. Les
-        identifiants lèvent l'ambiguïté sur des entités telles que des personnes, des groupes, des lieux,
-        des zones administratives ou des enregistrements dans un registre ou catalogue spécifique. L'identifiant
-        est la valeur et son schéma; les documents qui portent des identifiants (passeports, cartes d'identité
-        nationale, cartes de bénéficiaire) sont modélisés séparément comme IdentityDocument.
+      description_es: "Un valor codificado dentro de un esquema de identificación, expresado como afirmación no cualificada. El valor y el esquema no prueban la asignación a un sujeto, la autoridad emisora ni la validez. Usar IdentifierAssignment para intercambiar esos hechos. IdentityDocument describe un documento que porta identificadores, no la asignación."
+      description_fr: "Une valeur codée dans un schéma d'identification, exprimée comme déclaration non qualifiée. La valeur et le schéma ne prouvent ni l'attribution à un sujet, ni l'autorité émettrice, ni la validité. Utiliser IdentifierAssignment pour échanger ces faits. IdentityDocument décrit un document portant des identifiants, et non leur attribution."
       featured: true
-      external_alignments_json: '[{"label": "Identifier", "match": "exact", "note": "ADMS Identifier is
-        a generic notation-plus-scheme value, aligning with this Identifier. Document-level lifecycle
-        metadata (issuer, issue date) is carried on IdentityDocument.", "uri": "http://www.w3.org/ns/adms#Identifier",
-        "vocabulary": "ADMS", "vocabulary_id": "semic"}, {"label": "Identifier", "match": "exact", "note":
-        "DCI Identifier is also a (type, value) pair without document lifecycle fields.", "uri": "https://schema.spdci.org/core/v1/data/Identifier",
-        "vocabulary": "DCI Core", "vocabulary_id": "dci"}]'
+      external_alignments_json: "[{\"label\": \"Identifier\", \"match\": \"close\", \"note\": \"The bare value and scheme omit assignment facts represented by ADMS. An assured exchange also needs IdentifierAssignment subject, issuer and validity; no lossless conversion from the bare value is claimed.\", \"uri\": \"http://www.w3.org/ns/adms#Identifier\", \"vocabulary\": \"ADMS\", \"vocabulary_id\": \"semic\"}, {\"label\": \"Identifier\", \"match\": \"close\", \"note\": \"Comparable coded identifier structure. Scheme, subject and assignment provenance must be retained separately where supplied; this is not an identity-assurance claim.\", \"uri\": \"https://schema.spdci.org/core/v1/data/Identifier\", \"vocabulary\": \"DCI Core\", \"vocabulary_id\": \"dci\"}]"
       convergence_json: '{"notes": "All mapped systems carry coded values identifying persons, groups,
         or administrative areas, though most conflate the value with document metadata. After the split,
-        Identifier covers only the value and scheme; the lifecycle concerns live on IdentityDocument.\n",
+        Identifier covers only the value and scheme. Assignment provenance and validity live on IdentifierAssignment; document lifecycle facts live on IdentityDocument.\n",
         "system_count": 6, "total_systems": 6}'
       property_groups_json: '[{"category": "identity", "properties": ["identifier_value", "identifier_type"]},
         {"category": "administrative", "properties": ["identifier_scheme_id", "identifier_scheme_name"]}]'
@@ -469,7 +438,7 @@ classes:
     title: Organization
     description: 'A legally or administratively identifiable body, public or private, for profit or not,
       such as a company, cooperative, association, non-governmental organization, government agency, ministry,
-      UN agency, health facility, court or standards publisher. An organization can act in a process, for
+      UN agency, operator of a health facility, court or standards publisher. An organization can act in a process, for
       example by administering a program, deciding a case or issuing a certificate, and it can also receive
       services or benefits, for example as an enrolled beneficiary or a licence holder. An Organization''s
       location refers to its own registered or primary site, not to the place where an action it performed
@@ -505,7 +474,7 @@ classes:
       label_fr: Organisation
       description_es: 'Un organismo identificable jurídica o administrativamente, público o privado, con
         o sin fines de lucro, como una empresa, una cooperativa, una asociación, una organización no gubernamental,
-        una agencia gubernamental, un ministerio, una agencia de las Naciones Unidas, un establecimiento
+        una agencia gubernamental, un ministerio, una agencia de las Naciones Unidas, un operador de establecimiento
         de salud, un tribunal o un editor de normas. Una organización puede actuar en un proceso, por
         ejemplo administrando un programa, resolviendo un expediente o emitiendo un certificado, y también
         puede recibir servicios o prestaciones, por ejemplo como beneficiaria inscrita o titular de una
@@ -517,7 +486,7 @@ classes:
       description_fr: 'Un organisme identifiable juridiquement ou administrativement, public ou privé,
         à but lucratif ou non, par exemple une entreprise, une coopérative, une association, une organisation
         non gouvernementale, une agence gouvernementale, un ministère, une agence des Nations unies, un
-        établissement de santé, un tribunal ou un éditeur de normes. Une organisation peut agir dans un
+        exploitant d’établissement de santé, un tribunal ou un éditeur de normes. Une organisation peut agir dans un
         processus, par exemple en administrant un programme, en statuant sur un dossier ou en délivrant
         un certificat, et elle peut aussi recevoir des services ou des prestations, par exemple comme
         bénéficiaire inscrite ou titulaire d''une licence. La localisation d''une Organization désigne
@@ -635,11 +604,7 @@ classes:
   Relationship:
     class_uri: publicschema:Relationship
     title: Relationship
-    description: 'A link defining the social, legal, or administrative connection between an individual
-      and another person or group. Three broad types exist: kinship (biological or legal ties), administrative
-      (grantee, caregiver, payment proxy), and economic (dependent, survivor).
-
-      '
+    description: "A social, legal or administrative connection between two persons. Examples include kinship, caregiving, payment proxy and dependency. Membership of a person in a group is a GroupMembership, not a Relationship."
     slots:
     - subject_person
     - object_person
@@ -652,13 +617,8 @@ classes:
     annotations:
       label_es: Relación
       label_fr: Relation
-      description_es: 'Un vínculo que define la relación social, legal o administrativa entre un individuo
-        y otra persona o grupo. Existen tres tipos generales: parentesco (vínculos biológicos o legales),
-        administrativo (beneficiario, cuidador, apoderado de pago) y económico (dependiente, sobreviviente).'
-      description_fr: 'Un lien définissant la connexion sociale, légale ou administrative entre un individu
-        et une autre personne ou un groupe. Trois grands types existent : la parenté (liens biologiques
-        ou juridiques), les liens administratifs (ayant droit, soignant, mandataire de paiement) et les
-        liens économiques (personne à charge, survivant).'
+      description_es: "Una conexión social, jurídica o administrativa entre dos personas. Incluye parentesco, cuidados, representación de pago y dependencia. La pertenencia de una persona a un grupo es una GroupMembership, no una Relationship."
+      description_fr: "Une connexion sociale, juridique ou administrative entre deux personnes. Elle comprend la parenté, l'aide, le mandat de paiement et la dépendance. L'appartenance d'une personne à un groupe est une GroupMembership, et non une Relationship."
       external_alignments_json: '[{"label": "RelatedPerson", "match": "close", "note": "Same concept;
         DCI has relationship_type and related_member while PublicSchema adds explicit subject/object persons
         and temporal bounds (start_date, end_date)", "uri": "https://schema.spdci.org/core/v1/data/RelatedPerson",
@@ -1161,48 +1121,44 @@ slots:
   date_of_birth:
     slot_uri: publicschema:date_of_birth
     title: Date of birth
-    description: The date on which the person was born.
+    description: "The exact calendar day of the person's birth. When only a year or month is known, use date_of_birth_known without inventing a day. Do not send both fields for the same fact."
     range: date
     multivalued: false
     status: bibo:status/published
     exact_mappings:
-    - cpov:birthDate
     - dci:data/birth_date
     - schema:birthDate
+    close_mappings:
+    - cpov:birthDate
     annotations:
       label_es: Fecha de nacimiento
       label_fr: Date de naissance
-      description_es: La fecha de nacimiento de la persona.
-      description_fr: La date de naissance de la personne.
+      description_es: "El día exacto de nacimiento de la persona. Cuando solo se conoce el año o el mes, usar date_of_birth_known sin inventar un día. No enviar ambos campos para el mismo hecho."
+      description_fr: "Le jour exact de naissance de la personne. Lorsque seuls l’année ou le mois sont connus, utiliser date_of_birth_known sans inventer de jour. Ne pas envoyer les deux champs pour le même fait."
       category: demographics
-      external_alignments_json: '[{"label": "birthDate", "match": "exact", "uri": "http://data.europa.eu/m8g/birthDate",
-        "vocabulary": "Core Person", "vocabulary_id": "semic"}, {"label": "birth_date", "match": "exact",
-        "uri": "https://schema.spdci.org/core/v1/data/birth_date", "vocabulary": "DCI Core", "vocabulary_id":
-        "dci"}]'
+      external_alignments_json: "[{\"label\": \"birthDate\", \"match\": \"close\", \"uri\": \"http://data.europa.eu/m8g/birthDate\", \"vocabulary\": \"Core Person\", \"vocabulary_id\": \"semic\", \"note\": \"Core Person admits reduced precision. This exact-day slot accepts only full calendar dates; reduced-precision source values use date_of_birth_known. The combined projection preserves recorded precision, while this slot alone does not cover the upstream range.\"}, {\"label\": \"birth_date\", \"match\": \"exact\", \"uri\": \"https://schema.spdci.org/core/v1/data/birth_date\", \"vocabulary\": \"DCI Core\", \"vocabulary_id\": \"dci\"}]"
       convergence_json: '{"notes": "Universal across all 6 mapped systems. Some systems also store birth
         year separately for approximate dates.", "system_count": 6, "total_systems": 6}'
       bibliography_refs: '["schema-org", "semic-core-person", "spdci-common-standards"]'
   date_of_death:
     slot_uri: publicschema:date_of_death
     title: Date of death
-    description: The date on which the person died.
+    description: "The exact calendar day of the person's death. When only a year or month is known, use date_of_death_known without inventing a day. Do not send both fields for the same fact."
     range: date
     multivalued: false
     status: bibo:status/forthcoming
     exact_mappings:
-    - cpov:deathDate
     - dci:data/death_date
     - schema:deathDate
+    close_mappings:
+    - cpov:deathDate
     annotations:
       label_es: Fecha de defunción
       label_fr: Date de décès
-      description_es: La fecha de fallecimiento de la persona.
-      description_fr: La date de décès de la personne.
+      description_es: "El día exacto de defunción de la persona. Cuando solo se conoce el año o el mes, usar date_of_death_known sin inventar un día. No enviar ambos campos para el mismo hecho."
+      description_fr: "Le jour exact de décès de la personne. Lorsque seuls l’année ou le mois sont connus, utiliser date_of_death_known sans inventer de jour. Ne pas envoyer les deux champs pour le même fait."
       category: demographics
-      external_alignments_json: '[{"label": "deathDate", "match": "exact", "uri": "http://data.europa.eu/m8g/deathDate",
-        "vocabulary": "Core Person", "vocabulary_id": "semic"}, {"label": "death_date", "match": "exact",
-        "uri": "https://schema.spdci.org/core/v1/data/death_date", "vocabulary": "DCI Core", "vocabulary_id":
-        "dci"}]'
+      external_alignments_json: "[{\"label\": \"deathDate\", \"match\": \"close\", \"uri\": \"http://data.europa.eu/m8g/deathDate\", \"vocabulary\": \"Core Person\", \"vocabulary_id\": \"semic\", \"note\": \"Core Person admits reduced precision. This exact-day slot accepts only full calendar dates; reduced-precision source values use date_of_death_known. The combined projection preserves recorded precision, while this slot alone does not cover the upstream range.\"}, {\"label\": \"death_date\", \"match\": \"exact\", \"uri\": \"https://schema.spdci.org/core/v1/data/death_date\", \"vocabulary\": \"DCI Core\", \"vocabulary_id\": \"dci\"}]"
       bibliography_refs: '["schema-org", "semic-core-person", "spdci-common-standards"]'
   displacement_status:
     slot_uri: publicschema:displacement_status
@@ -2339,9 +2295,8 @@ slots:
     range: string
     multivalued: false
     status: bibo:status/published
-    exact_mappings:
-    - schema:alternateName
     close_mappings:
+    - schema:alternateName
     - dci:data/given_name
     - dct:alternative
     annotations:
@@ -2354,7 +2309,7 @@ slots:
         nom légal. Couvre les noms choisis, les noms professionnels et les conventions de dénomination
         où prénom et nom de famille sont insuffisants.
       category: identity
-      external_alignments_json: '[{"label": "alternative", "match": "close", "note": "SEMIC uses dc:alternative
+      external_alignments_json: '[{"label": "alternateName", "match": "close", "note": "An alternate name is not necessarily preferred. Convert only when the source explicitly designates preferred usage. This mapping is not an input alias.", "uri": "http://schema.org/alternateName", "vocabulary": "schema.org", "vocabulary_id": "schema-org"}, {"label": "alternative", "match": "close", "note": "SEMIC uses dc:alternative
         for any alternative name; ours is specifically the preferred display name", "uri": "http://purl.org/dc/terms/alternative",
         "vocabulary": "Core Person", "vocabulary_id": "semic"}, {"label": "given_name", "match": "broad",
         "note": "DCI has no preferred or chosen name concept; closest is the generic given_name field",
@@ -2776,3 +2731,59 @@ slots:
       description_fr: La principale source d'eau potable utilisée par le ménage.
       category: wash
       bibliography_refs: '["dhs-recode7", "mics6", "who-unicef-jmp"]'
+
+  date_of_birth_known:
+    slot_uri: publicschema:date_of_birth_known
+    title: Known date of birth
+    description: 'The recorded date of birth with its known precision: year, year-month or full calendar
+      date. Missing parts are omitted, never invented. Use instead of date_of_birth when precision is reduced.
+      Precision alone does not mean the date was estimated.'
+    range: string
+    pattern: ^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$
+    multivalued: false
+    status: bibo:draft
+    close_mappings:
+    - cpov:birthDate
+    annotations:
+      label_es: Fecha conocida de nacimiento
+      label_fr: Date connue de naissance
+      description_es: 'La fecha de nacimiento con la precisión registrada: año, año-mes o fecha completa.
+        Se omiten las partes desconocidas sin inventarlas. Usar en lugar de date_of_birth cuando la precisión
+        es reducida. Una precisión reducida no implica una estimación.'
+      description_fr: 'La date de naissance avec sa précision enregistrée : année, année-mois ou date complète.
+        Les parties inconnues sont omises, jamais inventées. Utiliser à la place de date_of_birth lorsque
+        la précision est réduite. Une précision réduite ne signifie pas une estimation.'
+      category: demographics
+      external_alignments_json: '[{"label": "birthDate", "match": "close", "note": "Preserves source precision
+        as a plain string. Conversion to a native upstream generic date must select year, year-month or
+        full date and retain its datatype. Not an xsd:date alias.", "uri": "http://data.europa.eu/m8g/birthDate",
+        "vocabulary": "Core Person", "vocabulary_id": "semic"}]'
+      bibliography_refs: '["semic-core-person"]'
+
+  date_of_death_known:
+    slot_uri: publicschema:date_of_death_known
+    title: Known date of death
+    description: 'The recorded date of death with its known precision: year, year-month or full calendar
+      date. Missing parts are omitted, never invented. Use instead of date_of_death when precision is reduced.
+      Precision alone does not mean the date was estimated.'
+    range: string
+    pattern: ^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$
+    multivalued: false
+    status: bibo:draft
+    close_mappings:
+    - cpov:deathDate
+    annotations:
+      label_es: Fecha conocida de defunción
+      label_fr: Date connue de décès
+      description_es: 'La fecha de defunción con la precisión registrada: año, año-mes o fecha completa.
+        Se omiten las partes desconocidas sin inventarlas. Usar en lugar de date_of_death cuando la precisión
+        es reducida. Una precisión reducida no implica una estimación.'
+      description_fr: 'La date de décès avec sa précision enregistrée : année, année-mois ou date complète.
+        Les parties inconnues sont omises, jamais inventées. Utiliser à la place de date_of_death lorsque
+        la précision est réduite. Une précision réduite ne signifie pas une estimation.'
+      category: demographics
+      external_alignments_json: '[{"label": "deathDate", "match": "close", "note": "Preserves source precision
+        as a plain string. Conversion to a native upstream generic date must select year, year-month or
+        full date and retain its datatype. Not an xsd:date alias.", "uri": "http://data.europa.eu/m8g/deathDate",
+        "vocabulary": "Core Person", "vocabulary_id": "semic"}]'
+      bibliography_refs: '["semic-core-person"]'

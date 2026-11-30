@@ -7,7 +7,7 @@ généralement une validité calendaire inclusive.
 
 Les définitions publiées utilisent des jours calendaires entiers, et le jour de début
 comme le jour de fin sont inclus : `end_date` est le dernier jour effectif
-([ADR-027](../../decisions/027-end-date-boundary.md)). Une paire source inclusive
+([ADR-027](https://github.com/PublicSchema/publicschema.org/blob/main/decisions/027-end-date-boundary.md)). Une paire source inclusive
 se convertit donc en renommant ses clés. Ces champs ne sont pas des horodatages et
 ne décrivent pas le moment où une source a enregistré un fait.
 

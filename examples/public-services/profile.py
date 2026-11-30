@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
-from profile_support import check_period, parse_day  # noqa: E402
+from profile_support import check_evidence_target, check_period, parse_day  # noqa: E402
 
 ORGANIZATIONS = {"Organization", "PublicOrganization"}
 APPLICANTS = ORGANIZATIONS | {"Person"}
@@ -170,8 +170,10 @@ def validate_journey(records, config):
                 raise ProfileError(f"{key}.recorded_at: precedes {field}")
         for value in record.get("evidence_assertions", []):
             evidence = structured_value(value, "EvidenceAssertion", f"{key}.evidence_assertions")
-            if evidence.get("assertion_uri") != key:
-                raise ProfileError(f"{key}.evidence_assertions: evidence is about a different assertion")
+            try:
+                check_evidence_target(evidence, key)
+            except ValueError as exc:
+                raise ProfileError(f"{key}.evidence_assertions: {exc}") from exc
             reference(evidence.get("assertion_authority"), ORGANIZATIONS, f"{key}.assertion_authority")
         if kind == "PublicService":
             for value in record["service_competent_authorities"]:

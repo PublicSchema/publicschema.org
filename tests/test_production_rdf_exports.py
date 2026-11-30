@@ -10,8 +10,9 @@ import pytest
 from pyld import jsonld
 from pyshacl import validate
 from rdflib import BNode, Graph, Literal, Namespace, URIRef
+from rdflib.collection import Collection
 from rdflib.compare import isomorphic
-from rdflib.namespace import OWL, RDF, SH, XSD
+from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
 
 from build.build import build_vocabulary
 from build.linkml_rdf_export import (
@@ -77,7 +78,7 @@ def test_production_jsonld_preserves_turtle_graph(production_exports):
     assert len(turtle) == len(linked)
     assert Counter(turtle.predicates()) == Counter(linked.predicates())
     assert Counter(turtle.objects(predicate=RDF.type)) == Counter(linked.objects(predicate=RDF.type))
-    for subject in (PS.Person, PS.Sex, PS.Country):
+    for subject in (PS.Person, PS["vocab/sex"], PS["vocab/country/af"]):
         assert isomorphic(turtle.cbd(subject), linked.cbd(subject)), subject
 
 
@@ -390,9 +391,7 @@ def test_custom_uri_slots_are_iris_in_owl_and_shacl(custom_exports):
     assert conforms, report
 
 
-def test_owl_and_shacl_share_one_uri_slot_rule(tmp_path, monkeypatch):
-    from build import linkml_rdf_export
-
+def test_any_of_value_kinds_in_owl_and_shacl(tmp_path):
     composite = tmp_path / "publicschema.yaml"
     composite.write_text("""\
 id: https://example.org/custom/schema
@@ -405,22 +404,28 @@ imports:
   - linkml:types
 classes:
   Record:
-    slots: [homepage]
+    slots: [value]
 slots:
-  homepage:
-    range: uri
+  value:
+    any_of:
+      - range: uri
+      - range: integer
 """, encoding="utf-8")
-    calls = []
-    real = linkml_rdf_export.uri_slot_paths
+    owl, shapes, _ = _write_exports(tmp_path / "out", composite)
+    assert set(owl.objects(EX.value, RDF.type)) == {RDF.Property}
+    assert not list(owl.objects(EX.value, RDFS.range))
+    prop = next(shapes.subjects(SH.path, EX.value))
+    alternatives = list(shapes.items(shapes.value(prop, SH["or"])))
+    assert any((arm, SH.nodeKind, SH.IRI) in shapes for arm in alternatives)
+    assert any((arm, SH.datatype, XSD.integer) in shapes for arm in alternatives)
 
-    def spy(schemaview):
-        calls.append(real(schemaview))
-        return calls[-1]
 
-    monkeypatch.setattr(linkml_rdf_export, "uri_slot_paths", spy)
-    linkml_rdf_export.write_turtle(tmp_path / "out.ttl", composite=composite)
-    linkml_rdf_export.write_shacl(tmp_path / "out.shacl.ttl", composite=composite)
-    assert calls == [{EX.homepage}, {EX.homepage}]
+def test_literal_union_is_a_data_range(custom_exports):
+    _, graph, _, _ = custom_exports
+    assert (EX.selection, RDF.type, OWL.DatatypeProperty) in graph
+    union = graph.value(EX.selection, RDFS.range)
+    assert (union, RDF.type, RDFS.Datatype) in graph
+    assert set(Collection(graph, graph.value(union, OWL.unionOf))) == {XSD.string, XSD.integer}
 
 
 def test_owl_writers_reuse_a_supplied_graph(tmp_path, monkeypatch):
@@ -454,6 +459,12 @@ classes:
     turtle, shapes, document = _write_exports(
         tmp_path / "out", Path("custom.yaml"), context_url=context_url,
     )
+    # Exchanges can explicitly combine open base shapes with a local overlay.
+    open_shapes = Graph().parse(write_shacl(
+        tmp_path / "out" / "open.ttl", composite=composite, closed=False,
+    ), format="turtle")
+    assert (EX.RelativeRecord, SH.closed, Literal(False)) in open_shapes
+    assert (EX.RelativeRecord, SH.closed, Literal(True)) in shapes
     assert (EX.RelativeRecord, RDF.type, OWL.Class) in turtle
     assert (None, SH.targetClass, EX.RelativeRecord) in shapes
     assert document["@context"] == context_url

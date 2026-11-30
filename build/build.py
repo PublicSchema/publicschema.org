@@ -29,10 +29,15 @@ TYPE_MAP = {
     "geojson_geometry": {"$ref": "https://geojson.org/schema/Geometry.json"},
 }
 
-# Vocabularies with more values than this threshold are too large to inline as
-# enum constraints. They get type: string with a $comment pointing to the vocab URI.
-# Matches the threshold used in rdf_export.py for SHACL sh:in constraints.
-VOCAB_SIZE_THRESHOLD = 50
+URI_REFERENCE = {
+    "type": "string",
+    "format": "uri",
+    "pattern": r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s]+$",
+    "description": "Absolute IRI. Resolving and checking the target is a graph-level operation.",
+}
+
+# The historical bespoke renderer left large code sets open in JSON and SHACL.
+BESPOKE_VOCAB_SIZE_THRESHOLD = 50
 
 # Bare class names already published in the JSON-LD context, with the URI each
 # expands to. A JSON-LD document may use any of them, so the build fails if one
@@ -87,7 +92,7 @@ MATCH_PREDICATES = {
 MATCH_FALLBACK = "rdfs:seeAlso"
 
 
-def _external_equivalents_triples(raw_data: dict) -> dict[str, list[str]]:
+def _external_equivalents_triples(raw_data: dict, *, informational: bool = False) -> dict[str, list[str]]:
     """Extract RDF match triples from an entity's external_equivalents.
 
     Returns a dict mapping predicate terms (e.g. "skos:exactMatch") to
@@ -111,7 +116,7 @@ def _external_equivalents_triples(raw_data: dict) -> dict[str, list[str]]:
                     file=sys.stderr,
                 )
             continue
-        predicate = MATCH_PREDICATES.get(match_type, MATCH_FALLBACK)
+        predicate = MATCH_FALLBACK if informational else MATCH_PREDICATES.get(match_type, MATCH_FALLBACK)
         triples.setdefault(predicate, []).append(uri)
     return triples
 
@@ -146,6 +151,7 @@ def _resolve_range_includes(
 def _concept_property_jsonld(
     prop_out: dict, prop_raw: dict, concept_uri: str,
     out_concepts: dict, out_vocabularies: dict,
+    *, informational_alignments: bool = False,
 ) -> dict:
     """Build a property node for inclusion in a concept's @graph array."""
     prop_type = prop_raw.get("type", "string")
@@ -168,7 +174,7 @@ def _concept_property_jsonld(
         entry["ps:references"] = ref_concept["uri"] if ref_concept else prop_raw["references"]
     if prop_raw.get("immutable_after_status"):
         entry["ps:immutableAfterStatus"] = prop_raw["immutable_after_status"]
-    for predicate, uris in _external_equivalents_triples(prop_raw).items():
+    for predicate, uris in _external_equivalents_triples(prop_raw, informational=informational_alignments).items():
         entry[predicate] = uris if len(uris) > 1 else uris[0]
     return entry
 
@@ -177,6 +183,7 @@ def _concept_to_jsonld(
     concept_out: dict, concept_raw: dict, context_url: str,
     out_concepts: dict, out_properties: dict, properties_raw: dict,
     out_vocabularies: dict,
+    *, informational_alignments: bool = False,
 ) -> dict:
     """Build a JSON-LD document for a concept using a @graph array.
 
@@ -207,7 +214,7 @@ def _concept_to_jsonld(
             out_concepts[s]["uri"] if s in out_concepts else s
             for s in subtypes
         ]
-    for predicate, uris in _external_equivalents_triples(concept_raw).items():
+    for predicate, uris in _external_equivalents_triples(concept_raw, informational=informational_alignments).items():
         concept_node[predicate] = uris if len(uris) > 1 else uris[0]
     graph = [concept_node]
     props = concept_out.get("properties", [])
@@ -218,6 +225,7 @@ def _concept_to_jsonld(
                     _concept_property_jsonld(
                         out_properties[ref["id"]], properties_raw[ref["id"]],
                         concept_out["uri"], out_concepts, out_vocabularies,
+                        informational_alignments=informational_alignments,
                     )
                 )
     return {"@context": context_url, "@graph": graph}
@@ -226,6 +234,7 @@ def _concept_to_jsonld(
 def _property_to_jsonld(
     prop_out: dict, prop_raw: dict, context_url: str,
     out_concepts: dict, out_vocabularies: dict,
+    *, informational_alignments: bool = False,
 ) -> dict:
     """Build a complete JSON-LD document for a standalone property."""
     prop_type = prop_raw.get("type", "string")
@@ -248,7 +257,7 @@ def _property_to_jsonld(
         doc["ps:references"] = ref_concept["uri"] if ref_concept else prop_raw["references"]
     if prop_raw.get("immutable_after_status"):
         doc["ps:immutableAfterStatus"] = prop_raw["immutable_after_status"]
-    for predicate, uris in _external_equivalents_triples(prop_raw).items():
+    for predicate, uris in _external_equivalents_triples(prop_raw, informational=informational_alignments).items():
         doc[predicate] = uris if len(uris) > 1 else uris[0]
     used_by = prop_out.get("used_by", [])
     if used_by:
@@ -262,6 +271,7 @@ def _property_to_jsonld(
 
 def _vocabulary_to_jsonld(
     vocab_out: dict, vocab_raw: dict, context_url: str,
+    *, informational_alignments: bool = False,
 ) -> dict:
     """Build a complete JSON-LD document for a vocabulary using SKOS."""
     doc: dict = {
@@ -274,7 +284,7 @@ def _vocabulary_to_jsonld(
     }
     if vocab_out.get("domain"):
         doc["ps:domain"] = vocab_out["domain"]
-    for predicate, uris in _external_equivalents_triples(vocab_raw).items():
+    for predicate, uris in _external_equivalents_triples(vocab_raw, informational=informational_alignments).items():
         doc[predicate] = uris if len(uris) > 1 else uris[0]
     standard = vocab_raw.get("standard")
     if standard:
@@ -287,6 +297,10 @@ def _vocabulary_to_jsonld(
     values = vocab_out.get("values", [])
     if values:
         doc["skos:hasTopConcept"] = []
+        by_standard_code = {}
+        for value in values:
+            if value.get("standard_code"):
+                by_standard_code.setdefault(value["standard_code"], []).append(value["uri"])
         for v in values:
             entry: dict = {
                 "@id": v["uri"],
@@ -294,10 +308,19 @@ def _vocabulary_to_jsonld(
                 "skos:notation": v["code"],
                 "skos:prefLabel": _language_tagged(v.get("label", {})),
                 "skos:definition": _language_tagged(v.get("definition", {})),
+                "skos:inScheme": {"@id": vocab_out["uri"]},
             }
             if v.get("standard_code"):
                 entry["ps:standardCode"] = v["standard_code"]
-            doc["skos:hasTopConcept"].append(entry)
+            parent_code = v.get("parent_code") if informational_alignments else None
+            if parent_code is None:
+                doc["skos:hasTopConcept"].append(entry)
+            else:
+                parents = by_standard_code.get(parent_code, [])
+                if len(parents) != 1:
+                    raise ValueError(f"{vocab_out['id']}: cannot resolve parent code {parent_code!r}")
+                entry["skos:broader"] = {"@id": parents[0]}
+                doc.setdefault("@included", []).append(entry)
     return doc
 
 
@@ -474,6 +497,7 @@ def _property_to_json_schema(
     out_vocabularies: dict | None = None,
     concept_schema_uris: dict | None = None,
     inline_only: frozenset[str] = frozenset(),
+    descendants: dict[str, list[str]] | None = None,
 ) -> dict:
     """Convert a property definition to a JSON Schema property definition.
 
@@ -490,16 +514,11 @@ def _property_to_json_schema(
     if vocab_ref and vocab_ref in vocabularies:
         vocab = vocabularies[vocab_ref]
         codes = [v["code"] for v in vocab.get("values", [])]
-        if len(codes) > VOCAB_SIZE_THRESHOLD:
-            # Too many values to inline; emit type + $comment only
-            item_schema: dict = {"type": "string"}
-            if out_vocabularies and vocab_ref in out_vocabularies:
-                item_schema["$comment"] = out_vocabularies[vocab_ref]["uri"]
-        else:
-            item_schema = {"type": "string", "enum": codes}
-            # Link to the vocabulary URI so consumers can discover full semantics
-            if out_vocabularies and vocab_ref in out_vocabularies:
-                item_schema["$comment"] = out_vocabularies[vocab_ref]["uri"]
+        item_schema: dict = {"type": "string"}
+        if descendants is not None or len(codes) <= BESPOKE_VOCAB_SIZE_THRESHOLD:
+            item_schema["enum"] = codes
+        if out_vocabularies and vocab_ref in out_vocabularies:
+            item_schema["$comment"] = out_vocabularies[vocab_ref]["uri"]
     elif prop_type.startswith("concept:"):
         # Reference to another concept: use oneOf with $ref when URI is known.
         ref_concept_id = prop_type.removeprefix("concept:")
@@ -512,16 +531,36 @@ def _property_to_json_schema(
             # A value type has no identity, so a reference string cannot stand for it.
             item_schema = {"$ref": concept_schema_uris[resolved_key]}
         elif concept_schema_uris and resolved_key in concept_schema_uris:
-            item_schema = {
-                "oneOf": [
+            if descendants is None:
+                options = [
                     {"$ref": concept_schema_uris[resolved_key]},
                     {"type": "string", "description": "URI or identifier reference"},
                 ]
-            }
+                item_schema = {"oneOf": options}
+            else:
+                options = [
+                    {"$ref": concept_schema_uris[key]}
+                    for key in [resolved_key, *descendants[resolved_key]]
+                ]
+                inline_shape = options[0] if len(options) == 1 else {"anyOf": options}
+                item_schema = {"oneOf": [inline_shape, dict(URI_REFERENCE)]}
         else:
             item_schema = {"type": ["object", "string"]}
+    elif prop_type == "any":
+        item_schema = {}
+    elif prop_type == "uri" and descendants is not None:
+        item_schema = dict(URI_REFERENCE)
     else:
         item_schema = dict(TYPE_MAP.get(prop_type, {"type": "string"}))
+
+    if prop_data.get("any_of"):
+        alternatives = [
+            _property_to_json_schema(branch, vocabularies, out_vocabularies,
+                                     concept_schema_uris, inline_only, descendants)
+            for branch in prop_data["any_of"]
+        ]
+        union = {"anyOf": alternatives}
+        item_schema = {"allOf": [item_schema, union]} if item_schema else union
 
     # Add description from English definition if available
     description = prop_data.get("definition", {}).get("en", "")
@@ -532,10 +571,134 @@ def _property_to_json_schema(
     for key in ("minimum", "maximum", "pattern"):
         if prop_data.get(key) is not None:
             item_schema[key] = prop_data[key]
+    if "allowed_strings" in prop_data:
+        item_schema["enum"] = prop_data["allowed_strings"]
 
     if cardinality == "multiple":
-        return {"type": "array", "items": item_schema}
+        schema = {"type": "array", "items": item_schema}
+        for key, keyword in (("minimum_cardinality", "minItems"), ("maximum_cardinality", "maxItems")):
+            if prop_data.get(key) is not None:
+                schema[keyword] = prop_data[key]
+        if prop_data.get("required"):
+            schema["minItems"] = max(1, schema.get("minItems", 0))
+        return schema
     return item_schema
+
+
+def _jsonld_coercion(prop: dict) -> str | None:
+    """Choose one compact representation for the authored slot range."""
+    prop_type = prop.get("type", "string")
+    if prop_type == "any" and prop.get("any_of"):
+        alternatives = {_jsonld_coercion(branch) for branch in prop["any_of"]}
+        if len(alternatives) == 1:
+            return alternatives.pop()
+        # JSON-LD uses RDF integers and booleans for native JSON values without
+        # coercion, so those can share a term with untyped literal strings.
+        if alternatives <= {None, "xsd:integer", "xsd:boolean"}:
+            return None
+        raise ValueError(f"{prop['id']}: compact JSON-LD cannot choose coercion for its union")
+    if prop_type.startswith("concept:"):
+        return "@id"
+    return JSONLD_TYPE_COERCION.get(prop_type)
+
+
+def _concept_descendants(concepts: dict[str, dict]) -> dict[str, list[str]]:
+    result = {}
+    for key, concept in concepts.items():
+        pending = list(concept.get("subtypes", []))
+        visited = {key}
+        while pending:
+            subtype = pending.pop()
+            if subtype in visited or subtype not in concepts:
+                continue
+            visited.add(subtype)
+            pending.extend(concepts[subtype].get("subtypes", []))
+        result[key] = sorted(visited - {key})
+    return result
+
+
+def _add_document_fields(
+    schema: dict, class_uri: str, context: dict, aliases: dict[str, str], required: list[str]
+):
+    """Allow compact JSON-LD metadata and validate aliases exactly once."""
+    type_terms = [class_uri]
+    type_terms.extend(term for term, value in context.items() if value == class_uri)
+    allowed_type = {"enum": list(dict.fromkeys(type_terms))}
+    patterns = {
+        r"^@(?:context)$": {},
+        r"^@id$": dict(URI_REFERENCE),
+        r"^(?:@type|type)$": {
+            "anyOf": [allowed_type, {"type": "array", "items": {"type": "string"},
+                                    "contains": allowed_type}],
+        },
+    }
+    clauses = [{"not": {"required": ["type", "@type"]}}]
+    for name in list(schema["properties"]):
+        alias = aliases.get(name)
+        if not alias:
+            continue
+        patterns[f"^{re.escape(alias)}$"] = schema["properties"][name]
+        clauses.append({"not": {"required": [name, alias]}})
+        if name in required:
+            required.remove(name)
+            clauses.append({"anyOf": [{"required": [name]}, {"required": [alias]}]})
+    schema["patternProperties"] = patterns
+    schema["additionalProperties"] = False
+    schema["allOf"] = clauses
+
+
+def _credential_claim_shape(properties: dict, selected: list[str], subject_type: str) -> dict:
+    if not isinstance(selected, list) or not all(isinstance(field, str) for field in selected):
+        raise ValueError(f"{subject_type}: credential claim fields must be a list of names")
+    unknown = set(selected) - properties.keys()
+    if unknown:
+        raise ValueError(f"{subject_type}: unknown credential claim fields {sorted(unknown)}")
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": {
+            "type": {"const": subject_type},
+            "_sd": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+            **{name: properties[name] for name in selected},
+        },
+    }
+
+
+def _apply_credential_claim_profile(
+    schema: dict, profile: dict, subject: str, included: list[str]
+):
+    """Constrain visible claims to the named credential profile."""
+    subject_fields = profile["subject"]
+    nested_fields = profile["included"]
+    if not isinstance(nested_fields, dict) or set(nested_fields) != set(included):
+        raise ValueError(f"{schema['title']}: claim profiles must cover exactly the included concepts")
+
+    envelope = schema["properties"]
+    raw_claims = envelope["credentialSubject"]["properties"]
+    claims = _credential_claim_shape(raw_claims, subject_fields, subject.split("/")[-1])
+    required_nested = []
+    for concept, selection in nested_fields.items():
+        class_name = concept.split("/")[-1]
+        key = _to_snake_case(class_name)
+        if key not in raw_claims:
+            raise ValueError(f"{schema['title']}: unknown included credential concept {concept}")
+        nested = _credential_claim_shape(raw_claims[key]["properties"], selection["fields"], class_name)
+        required = selection["required"]
+        if not isinstance(required, list) or not set(required) <= set(selection["fields"]):
+            raise ValueError(f"{class_name}: required credential claims must be selected fields")
+        if required:
+            nested["required"] = required
+        claims["properties"][key] = nested
+        required_nested.append(key)
+
+    if required_nested:
+        claims["required"] = required_nested
+    else:
+        claims["anyOf"] = [{"required": [name]} for name in subject_fields]
+    envelope["credentialSubject"] = claims
+    envelope["iss"] = {**URI_REFERENCE, "description": "Issuer identifier (DID or URL)"}
+    schema["required"].append("credentialSubject")
+    schema["additionalProperties"] = False
 
 
 def _load_bespoke_raw(schema_dir: Path) -> dict:
@@ -635,7 +798,7 @@ def build_vocabulary(
         out_concepts[concept_id] = {
             "id": bare_id,
             "domain": domain,
-            "uri": _compute_uri(base_uri, domain, bare_id),
+            "uri": data.get("uri") or _compute_uri(base_uri, domain, bare_id),
             "path": _compute_path(domain, bare_id),
             "maturity": data.get("maturity"),
             "abstract": data.get("abstract", False),
@@ -908,15 +1071,13 @@ def build_vocabulary(
             context_map[name] = root["uri"]
         elif len(candidates) == 1:
             context_map[name] = candidates[0]["uri"]
+    jsonld_aliases = {}
     for prop_id, prop_out in out_properties.items():
         prop_uri = prop_out["uri"]
-        prop_type = properties_raw[prop_id].get("type", "string")
+        coercion = _jsonld_coercion(properties_raw[prop_id])
         cardinality = properties_raw[prop_id].get("cardinality", "single")
-        # concept:X references get @type: @id
-        if prop_type.startswith("concept:"):
-            entry: dict[str, str] = {"@id": prop_uri, "@type": "@id"}
-        elif prop_type in JSONLD_TYPE_COERCION:
-            entry = {"@id": prop_uri, "@type": JSONLD_TYPE_COERCION[prop_type]}
+        if coercion:
+            entry: dict[str, str] = {"@id": prop_uri, "@type": coercion}
         elif cardinality == "multiple":
             # Multi-valued properties need an object entry for @container
             entry = {"@id": prop_uri}
@@ -933,6 +1094,8 @@ def build_vocabulary(
             alias = schema_eq.split(":", 1)[1]
             # Alias points to the same context entry as the original property
             context_map[alias] = context_map[prop_id]
+            if alias != prop_id:
+                jsonld_aliases[prop_id] = alias
     # Add credential types to context with explicit URIs.
     # credentials_raw is supplied via raws (bespoke loader or linkml_reader);
     # both produce the same per-id dict shape ({id, subject_concept, included_concepts}).
@@ -960,18 +1123,21 @@ def build_vocabulary(
 
     # Build JSON Schema per concept. Keys are composite (matching out_concepts).
     inline_only = frozenset(key for key, data in concepts_raw.items() if data.get("inline_only"))
+    descendants = _concept_descendants(out_concepts) if raws.get("linkml") else None
     concept_schemas = {}
     for concept_id, data in concepts_raw.items():
         bare_id = data["id"]
         all_props_entries = _collect_all_properties(concept_id, concepts_raw)
         schema_props = {}
+        slot_overrides = data.get("slot_overrides", {})
+        effective_props = {**properties_raw, **slot_overrides}
         for entry in all_props_entries:
             norm = _normalize_property_entry(entry)
             prop_id = norm["id"]
-            if prop_id in properties_raw:
+            if prop_id in effective_props:
                 schema_props[prop_id] = _property_to_json_schema(
-                    properties_raw[prop_id], vocabularies_raw, out_vocabularies,
-                    concept_schema_uris, inline_only,
+                    effective_props[prop_id], vocabularies_raw, out_vocabularies,
+                    concept_schema_uris, inline_only, descendants,
                 )
 
         # Extract repeated vocab enums into $defs
@@ -980,11 +1146,10 @@ def build_vocabulary(
         for entry in all_props_entries:
             norm = _normalize_property_entry(entry)
             prop_id = norm["id"]
-            if prop_id in properties_raw:
-                vref = properties_raw[prop_id].get("vocabulary")
+            if prop_id in effective_props:
+                vref = effective_props[prop_id].get("vocabulary")
                 if vref and vref in vocabularies_raw:
-                    codes = [v["code"] for v in vocabularies_raw[vref].get("values", [])]
-                    if len(codes) <= VOCAB_SIZE_THRESHOLD:
+                    if descendants is not None or len(vocabularies_raw[vref].get("values", [])) <= BESPOKE_VOCAB_SIZE_THRESHOLD:
                         vocab_usage[vref] = vocab_usage.get(vref, 0) + 1
 
         defs: dict[str, dict] = {}
@@ -1007,9 +1172,17 @@ def build_vocabulary(
                 if prop_schema.get("type") == "array":
                     items = prop_schema.get("items", {})
                     if items.get("enum") and items.get("$comment", "").endswith(f"/vocab/{vref}"):
-                        prop_schema["items"] = {"$ref": f"#/$defs/{vref}"}
+                        if raws.get("linkml"):
+                            items.pop("enum")
+                            items["$ref"] = f"#/$defs/{vref}"
+                        else:
+                            prop_schema["items"] = {"$ref": f"#/$defs/{vref}"}
                 elif prop_schema.get("enum") and prop_schema.get("$comment", "").endswith(f"/vocab/{vref}"):
-                    schema_props[prop_key] = {"$ref": f"#/$defs/{vref}"}
+                    if raws.get("linkml"):
+                        prop_schema.pop("enum")
+                        prop_schema["$ref"] = f"#/$defs/{vref}"
+                    else:
+                        schema_props[prop_key] = {"$ref": f"#/$defs/{vref}"}
 
         concept_domain = data.get("domain")
         concept_path = _compute_path(concept_domain, bare_id)
@@ -1025,7 +1198,12 @@ def build_vocabulary(
         if defs:
             concept_schema["$defs"] = defs
         concept_schema["properties"] = schema_props
-        required = [prop_id for prop_id in schema_props if properties_raw[prop_id].get("required")]
+        required = [
+            prop_id for prop_id in schema_props
+            if effective_props[prop_id].get("required") or (effective_props[prop_id].get("minimum_cardinality") or 0) > 0
+        ]
+        if descendants is not None:
+            _add_document_fields(concept_schema, out_concepts[concept_id]["uri"], context_map, jsonld_aliases, required)
         if required:
             concept_schema["required"] = required
         concept_schemas[concept_id] = concept_schema
@@ -1120,12 +1298,20 @@ def build_vocabulary(
                 "properties": subject_props,
             },
         }
+        claim_profile = cred_data.get("claim_fields")
+        if claim_profile is not None:
+            _apply_credential_claim_profile(
+                credential_schema, claim_profile, subject_key, cred_data["included_concepts"],
+            )
+        elif raws.get("linkml"):
+            raise ValueError(f"{cred_id}: a published credential requires claim_fields_json")
         credential_schemas[cred_id] = credential_schema
 
     # Build JSON-LD documents for concepts, properties, and vocabularies.
     # These are written to dist/jsonld/ and served as static files.
     context_url = f"{base_uri}ctx/{version_label}.jsonld"
     jsonld_docs: dict[str, dict] = {}
+    informational_alignments = raws.get("linkml", False)
 
     for concept_id, concept_out in out_concepts.items():
         domain = concept_out.get("domain")
@@ -1135,6 +1321,7 @@ def build_vocabulary(
             concept_out, concepts_raw[concept_id], context_url,
             out_concepts, out_properties, properties_raw,
             out_vocabularies,
+            informational_alignments=informational_alignments,
         )
 
     for prop_id, prop_out in out_properties.items():
@@ -1143,6 +1330,7 @@ def build_vocabulary(
         jsonld_docs[key] = _property_to_jsonld(
             prop_out, properties_raw[prop_id], context_url,
             out_concepts, out_vocabularies,
+            informational_alignments=informational_alignments,
         )
 
     for vocab_key, vocab_out in out_vocabularies.items():
@@ -1151,6 +1339,7 @@ def build_vocabulary(
         key = f"vocab/{vocab_key}.jsonld"
         jsonld_docs[key] = _vocabulary_to_jsonld(
             vocab_out, vocabularies_raw[vocab_key], context_url,
+            informational_alignments=informational_alignments,
         )
 
     # Build categories output for vocabulary.json
@@ -1207,6 +1396,9 @@ def _generated_outputs(manifest: dict, vocabulary: dict) -> dict[str, set[Path]]
     """
     dist_paths: set[Path] = set()
     public_paths: set[Path] = set()
+    artifacts = manifest.get("artifacts")
+    if isinstance(artifacts, dict) and artifacts.get("linkml_source") == "/linkml-source.zip":
+        dist_paths.add(Path("linkml-source.zip"))
 
     for concept in _object_values(manifest.get("concepts")):
         if not isinstance(concept, dict):
@@ -1366,6 +1558,7 @@ def write_outputs(
     """
     from build import linkml_rdf_export
     from build.export import generate_all_downloads
+    from build.linkml_package import write_linkml_source_bundle
     from build.metrics_catalog import write_metrics_catalog
     from build.preview_export import build_preview
     from build.system_matchings import build_system_matchings
@@ -1467,10 +1660,8 @@ def write_outputs(
                 json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
             )
 
-    # RDF exports (Turtle, JSON-LD, SHACL) are produced by LinkML's
-    # stock generators against the canonical composite at
-    # schema/publicschema.yaml, with an rdflib bridge for the
-    # hosted-context JSON-LD shape.
+    # The native vocabulary graph and validation shapes share a LinkML source
+    # composite. Keep the vocabulary serializations semantically identical.
     meta_for_rdf = result["meta"]
     base_uri_for_rdf = meta_for_rdf.get("base_uri", "https://publicschema.org/")
     rdf_version = meta_for_rdf.get("version", "0.1.0")
@@ -1495,6 +1686,7 @@ def write_outputs(
             graph=owl_graph,
         )
         linkml_rdf_export.write_shacl(dist_dir / "publicschema.shacl.ttl", composite=composite)
+        write_linkml_source_bundle(composite.parent, dist_dir / "linkml-source.zip")
 
     # CSV and Excel downloads per concept
     downloads_dir = dist_dir / "downloads"
@@ -1523,6 +1715,8 @@ def write_outputs(
         "vocabularies": {},
         "credentials": {},
     }
+    if source == "linkml":
+        manifest["artifacts"]["linkml_source"] = "/linkml-source.zip"
 
     for concept_id, concept in result["concepts"].items():
         path = concept["path"]

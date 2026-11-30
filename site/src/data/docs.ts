@@ -14,6 +14,7 @@ export const implementationGuideSlugs = [
   'fhir-registry-integration',
   'facility-roles',
   'relationship-date-migration',
+  'native-model-migration',
   'public-services',
   'government-relationships',
 ];
@@ -72,6 +73,20 @@ export const docs: Record<string, DocEntry> = {
       en: 'Converting inclusive source validity dates on relationships and periods of responsibility.',
       fr: 'Convertir les dates de validité inclusives des sources pour les relations et les périodes de responsabilité.',
       es: 'Convertir las fechas de validez inclusivas de origen en relaciones y períodos de responsabilidad.',
+    },
+    category: 'technical',
+  },
+  'native-model-migration': {
+    file: 'native-model-migration.md',
+    title: {
+      en: 'Native identity and enrollment migration',
+      fr: 'Migration de l’identité et des inscriptions natives',
+      es: 'Migración de identidad e inscripciones nativas',
+    },
+    description: {
+      en: 'Compatibility, reduced-precision dates, qualified identifiers and enrollment status history, with a named synthetic exchange profile.',
+      fr: 'Compatibilité, dates à précision réduite, identifiants qualifiés et historique des inscriptions, avec un profil d’échange synthétique nommé.',
+      es: 'Compatibilidad, fechas de precisión reducida, identificadores cualificados e historial de inscripción, con un perfil de intercambio sintético con nombre.',
     },
     category: 'technical',
   },
@@ -391,9 +406,9 @@ export const docs: Record<string, DocEntry> = {
       es: "Guía de correspondencia FHIR",
     },
     description: {
-      en: "Exchanging PublicSchema disability, functioning, and anthropometric data over FHIR R4: Observation vs. QuestionnaireResponse, LOINC coding, and IPS alignment.",
-      fr: "Échanger les données PublicSchema sur le handicap, le fonctionnement et l'anthropométrie via FHIR R4 : Observation ou QuestionnaireResponse, codage LOINC et alignement avec IPS.",
-      es: "Intercambiar datos de discapacidad, funcionamiento y antropometría de PublicSchema a través de FHIR R4: Observation o QuestionnaireResponse, codificación LOINC y alineación con IPS.",
+      en: "FHIR R4 representation patterns for PublicSchema functioning data and the pregnancy-status summary, with an explicit boundary for detailed health observations.",
+      fr: "Modèles de représentation FHIR R4 pour les données PublicSchema de fonctionnement et le résumé de grossesse, avec une limite explicite pour les observations de santé détaillées.",
+      es: "Patrones de representación FHIR R4 para datos PublicSchema de funcionamiento y el resumen de embarazo, con un límite explícito para las observaciones sanitarias detalladas.",
     },
     category: "technical",
   },

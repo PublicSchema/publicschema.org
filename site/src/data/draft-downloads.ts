@@ -23,6 +23,7 @@ const exampleFiles: Record<string, string[]> = {
   'fhir-registry/artifacts': ['README.md', 'manifest.json', 'base-profiles.zip', 'fhir.schema.json.zip'],
   'government-relationships': ['records.json', 'negative-cases.json', 'validate_profile.py'],
   'public-services': ['records.json', 'profile.json', 'profile.py'],
+  'social-protection-exchange': ['README.md', 'records.json', 'profile.py'],
   'relationship-date-migration': ['source-records.json', 'records.json', 'migrate.py'],
   'domain-migration': ['uri-map.json'],
   'shared': ['profile_support.py'],
@@ -53,6 +54,7 @@ export const guideExampleFolders: Record<string, string> = {
   'fhir-registry-integration': 'fhir-registry',
   'facility-roles': 'facility-roles',
   'relationship-date-migration': 'relationship-date-migration',
+  'native-model-migration': 'social-protection-exchange',
   'public-services': 'public-services',
   'government-relationships': 'government-relationships',
 };

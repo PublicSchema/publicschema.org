@@ -4097,8 +4097,6 @@ enums:
           label_fr: Naissance
           description_es: Un acta de nacimiento que registra el nacimiento de una persona.
           description_fr: Un acte de naissance enregistrant la naissance d'une personne.
-        exact_mappings:
-        - opencrvs:OpencrvsEventDocumentTypeCountryConfiguredString/birth
       marriage:
         meaning: publicschema:CivilStatusRecordType/marriage
         title: Marriage
@@ -4108,8 +4106,6 @@ enums:
           label_fr: Mariage
           description_es: Un acta de matrimonio que registra un matrimonio entre dos partes.
           description_fr: Un acte de mariage enregistrant un mariage entre deux parties.
-        exact_mappings:
-        - opencrvs:OpencrvsEventDocumentTypeCountryConfiguredString/marriage
       death:
         meaning: publicschema:CivilStatusRecordType/death
         title: Death
@@ -4119,8 +4115,6 @@ enums:
           label_fr: Décès
           description_es: Un acta de defunción que registra la muerte de una persona.
           description_fr: Un acte de décès enregistrant le décès d'une personne.
-        exact_mappings:
-        - opencrvs:OpencrvsEventDocumentTypeCountryConfiguredString/death
       paternity_recognition:
         meaning: publicschema:CivilStatusRecordType/paternity_recognition
         title: Paternity recognition
@@ -5094,8 +5088,6 @@ enums:
           description_es: El evento ha sido declarado ante el registrador pero aún no ha sido validado.
           description_fr: L'événement a été signalé à l'officier d'état civil mais n'a pas encore été
             validé.
-        exact_mappings:
-        - opencrvs:OpencrvsEventStatus/declared
       pending_validation:
         meaning: publicschema:RegistrationStatus/pending_validation
         title: Pending validation
@@ -5117,8 +5109,6 @@ enums:
           label_fr: Enregistré
           description_es: El evento ha sido inscrito en el registro y tiene efecto jurídico.
           description_fr: L'événement a été inscrit au registre et a effet juridique.
-        exact_mappings:
-        - opencrvs:OpencrvsEventStatus/registered
       rejected:
         meaning: publicschema:RegistrationStatus/rejected
         title: Rejected
@@ -5163,8 +5153,6 @@ enums:
             se esperan más operaciones rutinarias.
           description_fr: L'enregistrement a été transféré vers un archivage à long terme; aucune opération
             courante n'est attendue.
-        exact_mappings:
-        - opencrvs:OpencrvsEventStatus/archived
     close_mappings:
     - https://github.com/opencrvs/opencrvs-core/blob/develop/packages/commons/src/events/EventMetadata.ts#EventStatus
     annotations:
@@ -7925,8 +7913,6 @@ enums:
           description_fr: La personne s'identifie ou est enregistrée comme homme.
         exact_mappings:
         - dhis2:Dhis2Gender/male
-        - fhir-r4:FhirR4AdministrativeGender/male
-        - opencrvs:OpencrvsGender/male
       female:
         meaning: publicschema:GenderType/female
         title: Female
@@ -7938,8 +7924,6 @@ enums:
           description_fr: La personne s'identifie ou est enregistrée comme femme.
         exact_mappings:
         - dhis2:Dhis2Gender/female
-        - fhir-r4:FhirR4AdministrativeGender/female
-        - opencrvs:OpencrvsGender/female
       other:
         meaning: publicschema:GenderType/other
         title: Other
@@ -7954,9 +7938,6 @@ enums:
           description_fr: Une identité de genre qui n'est pas exclusivement masculine ou féminine, y compris
             mais sans s'y limiter les identités non binaires, de troisième genre ou de genre diversifié
             telles que reconnues par le système d'enregistrement.
-        exact_mappings:
-        - fhir-r4:FhirR4AdministrativeGender/other
-        - opencrvs:OpencrvsGender/other
       not_stated:
         meaning: publicschema:GenderType/not_stated
         title: Not stated
@@ -50949,8 +50930,12 @@ enums:
       standard_json: '{"name": "ISO 639:2023 (Set 3)", "notes": "The alpha-3 code set corresponds to Set
         3 of ISO 639:2023, which superseded the withdrawn ISO 639-3:2007. SIL Global continues as the
         Language Coding Agency for Set 3.", "uri": "https://www.iso.org/iso-639-language-code"}'
+      vocab_references_json: '[{"machine_readable": true, "name": "FHIR R4 Common Languages", "notes":
+        "FHIR R4 uses BCP 47 language tags. PublicSchema uses ISO 639:2023 Set 3 alpha-3 codes.
+        Compare the language and any script or region subtags before converting.", "relationship": "related",
+        "uri": "https://hl7.org/fhir/R4/valueset-languages.html"}]'
       sync_json: '{"format": "tsv", "last_synced": "2026-04-14", "source_url": "https://iso639-3.sil.org/sites/iso639-3/files/downloads/iso-639-3.tab"}'
-      same_standard_systems_json: '["openspp", "fhir_r4"]'
+      same_standard_systems_json: '["openspp"]'
       external_values: true
       bibliography_refs: '["iso-639-3"]'
   LegalBasis:
@@ -56340,8 +56325,6 @@ enums:
             entregado.
           description_fr: Une partie du montant du paiement a été transmise mais le montant total n'a
             pas encore été versé.
-        exact_mappings:
-        - opencrvs:OpencrvsPaymentOutcomeType/partial
       paid:
         meaning: publicschema:PaymentStatus/paid
         title: Paid
@@ -56353,7 +56336,6 @@ enums:
           description_fr: Le paiement a été transmis avec succès et reçu par le bénéficiaire.
         exact_mappings:
         - openspp:OpensppPaymentStatus/paid
-        - fhir-r4:FhirR4PaymentStatusCodes/paid
       failed:
         meaning: publicschema:PaymentStatus/failed
         title: Failed
@@ -61384,8 +61366,6 @@ enums:
           standard_code: '1'
         exact_mappings:
         - dci:DciSexCategoryEnum/male
-        - opencrvs:OpencrvsGender/male
-        - fhir-r4:FhirR4AdministrativeGender/male
         - semic:SemicEUHumanSexNAL/male
       female:
         meaning: publicschema:Sex/female
@@ -61399,8 +61379,6 @@ enums:
           standard_code: '2'
         exact_mappings:
         - dci:DciSexCategoryEnum/female
-        - opencrvs:OpencrvsGender/female
-        - fhir-r4:FhirR4AdministrativeGender/female
         - semic:SemicEUHumanSexNAL/female
       not_applicable:
         meaning: publicschema:Sex/not_applicable

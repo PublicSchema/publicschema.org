@@ -32,21 +32,20 @@ Cela rend vos données lisibles par machine. Tout système qui comprend le conte
 
 ### 2. Valider vos données
 
-Utilisez les schémas JSON générés pour valider les données au moment de l'exécution :
+Choisissez le schéma généré pour le type d'enregistrement et activez les vérifications de format JSON Schema.
 
 ```python
 import json
-import jsonschema
+from jsonschema import Draft202012Validator, FormatChecker
 
-# Load the schema for the concept you're using
-schema = json.load(open("person.schema.json"))
+with open("Person.schema.json", encoding="utf-8") as file:
+    schema = json.load(file)
 
-# Validate your data
-data = {"given_name": "Amina", "date_of_birth": "1988-03-15", "gender": "female"}
-jsonschema.validate(data, schema)
+data = {"type": "Person", "given_name": "Amina", "date_of_birth": "1988-03-15"}
+Draft202012Validator(schema, format_checker=FormatChecker()).validate(data)
 ```
 
-Les schémas sont disponibles à l'adresse `https://publicschema.org/schemas/{Concept}.schema.json`.
+Téléchargez [Person.schema.json](/Person.schema.json) pour cet exemple. Le [manifeste](/manifest.json) indique les chemins des autres types. Installez les schémas référencés dans le registre local de votre validateur. JSON Schema vérifie les champs, les codes et la syntaxe des IRI. SHACL valide le graphe RDF. Pour une contrainte de classe sur un lien, incluez le nœud lié avec son type RDF dans le graphe fourni. Utilisez un nœud cible typé et les formes choisies par votre profil.
 
 ### 3. Utiliser les codes de vocabulaire canoniques
 
@@ -62,7 +61,7 @@ Le fichier `vocabulary.json` contient la liste complète des vocabulaires avec t
 
 ### 4. Émettre des attestations vérifiables
 
-Utilisez les types d'attestation PublicSchema pour émettre des SD-JWT VC :
+L'exemple montre les affirmations JSON du profil provisoire `EnrollmentCredential`. Le schéma vérifie leur structure et les champs autorisés. Un émetteur SD-JWT VC compatible signe et transmet l'attestation. L'émetteur et le vérificateur traitent la signature, la confiance dans l'émetteur, la liaison au détenteur et les divulgations.
 
 ```json
 {
@@ -90,44 +89,15 @@ Utilisez les types d'attestation PublicSchema pour émettre des SD-JWT VC :
 }
 ```
 
+Les horodatages et empreintes de l'exemple sont synthétiques. Les valeurs `...` ne constituent ni des empreintes valides ni une attestation signée vérifiable.
+
 ### 5. Implémenter la divulgation sélective
 
-Consultez les définitions des types d'attestation dans le guide [Divulgation sélective](/docs/selective-disclosure/) pour déterminer quelles affirmations sont à divulguer de façon sélective dans les SD-JWT VC. Chaque type d'attestation spécifie quelles affirmations sont toujours divulguées et lesquelles sont enveloppées dans `_sd` (révélées seulement lorsque nécessaire).
+Convenez des champs nécessaires au vérificateur et des règles de divulgation. Testez les affirmations présentées ainsi que la charge utile de l'émetteur. Consultez le [guide de divulgation sélective](/docs/selective-disclosure/).
 
 ## Correspondance de systèmes
 
-Si votre système utilise des noms de champs ou des codes différents, utilisez les `system_mappings` dans les fichiers YAML de vocabulaire pour traduire les valeurs. Chaque entrée de système liste ses valeurs avec le code d'origine, le libellé lisible par l'humain et la valeur canonique vers laquelle elle correspond. Par exemple, le vocabulaire gender-type inclut :
-
-```yaml
-system_mappings:
-  openimis:
-    vocabulary_name: Gender
-    values:
-      - code: "M"
-        label: Male
-        maps_to: male
-      - code: "F"
-        label: Female
-        maps_to: female
-      - code: "O"
-        label: Other
-        maps_to: other
-    unmapped_canonical: [not_stated]
-  dci:
-    vocabulary_name: GenderCode
-    values:
-      - code: "1"
-        label: Male
-        maps_to: male
-      - code: "2"
-        label: Female
-        maps_to: female
-      - code: "0"
-        label: Not stated
-        maps_to: not_stated
-```
-
-La liste `unmapped_canonical` montre quelles valeurs PublicSchema n'ont pas d'équivalent dans ce système, rendant les lacunes explicites dans les deux sens. Consultez [Exemple de correspondance](/docs/mapping-example/) pour une présentation complète.
+Le téléchargement du vocabulaire comprend des tables de correspondance de valeurs versionnées. Une valeur `maps_to` non nulle désigne une correspondance exacte et non ambiguë dans le sens système externe vers PublicSchema. Lorsqu'elle est nulle, examinez les candidats, les réserves et les lacunes. Un standard commun ne suffit pas à établir la compatibilité des formats de codes ou l'équivalence de leur couverture. Consultez le [guide de correspondance](/handbook/map-existing-systems/).
 
 ## Artefacts disponibles
 
@@ -138,18 +108,19 @@ La liste `unmapped_canonical` montre quelles valeurs PublicSchema n'ont pas d'é
 | Vocabulaire complet (Turtle) | [`/v/draft/publicschema.ttl`](/v/draft/publicschema.ttl) | Vocabulaire complet en RDF/Turtle |
 | Formes SHACL | [`/v/draft/publicschema.shacl.ttl`](/v/draft/publicschema.shacl.ttl) | Formes de validation pour tous les concepts |
 | Vocabulaire JSON | [`/vocabulary.json`](/vocabulary.json) | Vocabulaire complet avec tous les concepts, propriétés, vocabulaires |
-| Schémas de concepts | `/schemas/{Concept}.schema.json` | Schéma JSON par concept |
-| Schémas d'attestations | `/schemas/credentials/{Type}.schema.json` | Schéma JSON SD-JWT VC par type d'attestation |
+| Schémas de concepts | `/{Concept}.schema.json` | Schéma JSON par concept, avec un chemin de domaine si nécessaire |
+| Schémas d'attestations | `/schemas/credentials/{Type}.schema.json` | Schéma provisoire des affirmations JSON par type d'attestation |
+| Source LinkML | [`/linkml-source.zip`](/linkml-source.zip) | Modèle provisoire et fermeture de ses imports relatifs |
 
 ## Interopérabilité avec schema.org
 
-PublicSchema déclare des équivalences avec schema.org pour les propriétés qui se chevauchent. Le contexte JSON-LD inclut des alias en camelCase :
+Le contexte JSON-LD accepte certains alias en camelCase pour les propriétés qui se recoupent :
 
 - `given_name` et `givenName` résolvent tous les deux vers `https://publicschema.org/given_name`
 - `date_of_birth` et `birthDate` résolvent tous les deux vers `https://publicschema.org/date_of_birth`
 - `start_date` et `startDate` résolvent tous les deux vers `https://publicschema.org/start_date`
 
-Utilisez la convention de nommage que votre système préfère. Les deux sont valides dans le contexte.
+Utilisez une seule graphie par champ dans chaque enregistrement JSON.
 
 ## Comportement de repli `@vocab`
 
@@ -159,7 +130,7 @@ Les processeurs JSON-LD ne signaleront pas cela. Pour détecter les fautes de fr
 
 ## Correspondance schema.org `alternateName`
 
-La propriété PublicSchema `preferred_name` est alignée avec `alternateName` de schema.org en tant que `broadMatch`, et non `exactMatch`. L'`alternateName` de schema.org couvre tout nom alternatif (surnoms, anciens noms, abréviations), tandis que `preferred_name` est spécifiquement le nom par lequel la personne préfère être appelée. Si votre système utilise `alternateName` de schema.org, sachez qu'il est sémantiquement plus large.
+Utilisez `preferred_name` lorsque la source indique le nom par lequel la personne souhaite être appelée. L'`alternateName` de schema.org inclut d'autres noms, par exemple un ancien nom ou une abréviation. Vérifiez le sens voulu avant de convertir le champ. Pour un document 0.3.0, préservez son expansion d'origine en utilisant le [contexte archivé](/ctx/0.3.0.jsonld).
 
 ## Étendre PublicSchema
 

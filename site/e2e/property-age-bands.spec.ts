@@ -17,13 +17,8 @@ test.describe("Property detail: age_applicability badges", () => {
     await expect(metaLine.locator(".badge-age-child_5_17")).toHaveCount(0);
   });
 
-  test("stunting_status shows infant_0_1 and child_2_4 badges only", async ({ page }) => {
-    await page.goto("/stunting_status/");
-    const metaLine = page.locator(".page-header .meta-line");
-    await expect(metaLine.locator(".badge-age-infant_0_1")).toHaveText("infant 0-1");
-    await expect(metaLine.locator(".badge-age-child_2_4")).toHaveText("child 2-4");
-    await expect(metaLine.locator(".badge-age-adult")).toHaveCount(0);
-    await expect(metaLine.locator(".badge-age-child_5_17")).toHaveCount(0);
+  test("extracted anthropometry does not expose a current stunting-status route", async ({ request }) => {
+    expect((await request.get("/stunting_status/")).status()).toBe(404);
   });
 
   test("pregnancy_status shows adult badge only", async ({ page }) => {

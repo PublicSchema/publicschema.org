@@ -55,3 +55,12 @@ def coded_value(value):
         raise ValueError("A classification requires an absolute scheme URI")
     if not isinstance(value.get("code_value"), str) or not value["code_value"]:
         raise ValueError("A classification requires its original code")
+
+
+def check_evidence_target(evidence, assertion_uri):
+    """Reject evidence attached to a different assertion in a local exchange graph."""
+    target = evidence.get("assertion_uri")
+    if isinstance(target, dict):
+        target = target.get("@id")
+    if target != assertion_uri:
+        raise ValueError("evidence is about a different assertion")

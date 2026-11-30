@@ -7,7 +7,7 @@ calendaria inclusiva.
 
 Las definiciones publicadas usan días calendario completos, y tanto el día de inicio como
 el de fin están incluidos: `end_date` es el último día efectivo
-([ADR-027](../../decisions/027-end-date-boundary.md)). Por lo tanto, un par de origen inclusivo
+([ADR-027](https://github.com/PublicSchema/publicschema.org/blob/main/decisions/027-end-date-boundary.md)). Por lo tanto, un par de origen inclusivo
 se convierte cambiando el nombre de sus claves. Estos campos no son marcas de tiempo y no
 describen el momento en que una fuente registró un hecho.
 

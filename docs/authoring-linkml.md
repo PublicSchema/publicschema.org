@@ -103,7 +103,9 @@ interest_percentage:
 - On a multivalued slot, each constraint applies to every item, not to the list.
 - Anchor every pattern with `^` and `$`. JSON Schema and SHACL both match a pattern anywhere in the value, so an unanchored pattern accepts values with extra text around a match. [ADR-026](../decisions/026-dates-known-to-reduced-precision.md) uses an anchored pattern for dates known only to a year or a month.
 
-The JSON Schema build does not carry `any_of` ranges or class `slot_usage` refinements. SHACL generation does, so a constraint expressed only through them validates differently in the two exports. Use `slot_usage` for class-specific descriptions, and give each slot a single range; when a slot must admit several classes, use a `uri` range and name the admitted classes in its description.
+The publisher uses LinkML's induced slots for class-specific `slot_usage` refinements. The JSON Schema projection supports required fields, cardinalities, minimum and maximum values, patterns, code lists, string equality and `any_of` range alternatives. Use `range: Any` with range alternatives when there is no narrower base range. A compact JSON-LD term needs compatible coercion across its alternatives.
+
+Test each authored constraint against the published formats. The publisher rejects certain constructs that would otherwise lose constraints, including numeric equality, nested constraints on union branches and class rules. Use a separate profile validator for those rules. The LinkML source archive can also be imported directly by downstream projects. See the [extension guide](extension-mechanism.md).
 
 ## 4. Adding a vocabulary
 

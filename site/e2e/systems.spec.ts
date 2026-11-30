@@ -52,10 +52,10 @@ test.describe("System detail page", () => {
     const table = page.locator("#vocabularies table");
     await expect(table).toBeVisible();
 
-    // gender-type should be listed with value mapping
-    const genderRow = page.locator("#vocabularies tr", { hasText: "gender-type" });
-    await expect(genderRow).toBeVisible();
-    await expect(genderRow.getByText("Value mapping")).toBeVisible();
+    const sexRow = page.locator("#vocabularies tr", { hasText: "sex" });
+    await expect(sexRow).toBeVisible();
+    await expect(sexRow.getByText("Value mapping")).toBeVisible();
+    await expect(table.getByText("gender-type", { exact: true })).toHaveCount(0);
 
     // education-level should be listed (has both value mapping and same standard,
     // but shows as value mapping per plan)
@@ -63,14 +63,19 @@ test.describe("System detail page", () => {
     await expect(educationRow).toBeVisible();
   });
 
-  test("OpenSPP page shows same-standard-only vocabs", async ({ page }) => {
+  test("OpenSPP shared-standard rows show representations and unverified coverage", async ({ page }) => {
     await page.goto("/systems/openspp/");
 
     // country is same-standard only for openspp
     const countryRow = page.locator("#vocabularies tr", { hasText: "country" });
     await expect(countryRow).toBeVisible();
-    await expect(countryRow.getByText("Same standard")).toBeVisible();
-    await expect(countryRow.getByText("All values")).toBeVisible();
+    await expect(countryRow.getByText("Shared standard")).toBeVisible();
+    await expect(countryRow.getByText("Code-level coverage unverified")).toBeVisible();
+    await expect(countryRow).toContainText("XA, XK and ZZ");
+    const languageRow = page.locator("#vocabularies tr", { hasText: "language" });
+    await expect(languageRow).toContainText("Set 3");
+    await expect(languageRow).toContainText("Set 1");
+    await expect(languageRow).toContainText("Code-level coverage unverified");
   });
 
   test("DHIS2 page has fewer vocabularies than OpenSPP", async ({ page }) => {
@@ -88,7 +93,7 @@ test.describe("System detail page", () => {
     await page.goto("/systems/openspp/");
     // Links include a #system hash fragment pointing at the relevant mapping
     // section, so match by prefix.
-    const vocabLink = page.locator('a[href^="/vocab/gender-type"]');
+    const vocabLink = page.locator('a[href^="/vocab/sex"]');
     await expect(vocabLink.first()).toBeVisible();
   });
 
@@ -122,7 +127,7 @@ test.describe("System detail page", () => {
 
 test.describe("Vocab page links to system pages", () => {
   test("system mapping headings link to system pages", async ({ page }) => {
-    await page.goto("/vocab/gender-type/");
+    await page.goto("/vocab/sex/");
 
     // System mapping headings should be links
     const opensppLink = page.locator('h3 a[href="/systems/openspp/"]');
@@ -130,12 +135,38 @@ test.describe("Vocab page links to system pages", () => {
     await expect(opensppLink).toHaveText("OpenSPP");
   });
 
-  test("same standard section links to system pages", async ({ page }) => {
-    await page.goto("/vocab/gender-type/");
+  test("language page explains the OpenSPP and FHIR code representations", async ({ page }) => {
+    await page.goto("/vocab/language/");
 
-    // Same standard section should link to system pages
-    const fhirLink = page.locator('a[href="/systems/fhir_r4/"]');
-    await expect(fhirLink.first()).toBeVisible();
+    const comparison = page.locator("#same-standard");
+    await expect(comparison.getByRole("link", { name: "OpenSPP" })).toBeVisible();
+    await expect(comparison).toContainText("Set 3");
+    await expect(comparison).toContainText("Set 1");
+    await expect(page.getByText(/uses BCP 47 language tags/)).toBeVisible();
+  });
+
+  test("payment crosswalk preserves the FHIR receipt and reconciliation caveats", async ({ page }) => {
+    await page.goto("/vocab/payment-status/");
+
+    const paid = page.locator("#sysmap-fhir_r4-paid");
+    const cleared = page.locator("#sysmap-fhir_r4-cleared");
+    await expect(paid).toContainText("FHIR paid records dispatch");
+    await expect(cleared).toContainText("Review required");
+    await expect(cleared).toContainText("independent reconciliation evidence");
+    const source = page.getByText("Mapping source and version · 4.0.1", { exact: true });
+    await source.click();
+    await expect(page.locator('a[href="https://hl7.org/fhir/R4/codesystem-payment-status.json"]')).toBeVisible();
+  });
+
+  test("OpenCRVS V2 describes V1-only mapping gaps", async ({ page }) => {
+    await page.goto("/systems/opencrvs/");
+
+    const table = page.locator("#vocabularies");
+    await expect(table).toContainText("crvs/registration-status");
+    await expect(table).toContainText("crvs/civil-status-record-type");
+    await expect(table.getByText("gender-type", { exact: true })).toHaveCount(0);
+    await expect(table.getByText("payment-status", { exact: true })).toHaveCount(0);
+    await expect(page.locator("#documented-gaps")).toContainText("V2 event service does not model fee payments");
   });
 });
 

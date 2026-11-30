@@ -29,6 +29,7 @@ still applies to every other field.
 from __future__ import annotations
 
 import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -154,14 +155,11 @@ def synthesize_system_mappings(
     source_kind: str,
     source_id: str,
 ) -> dict[str, dict[str, Any]] | None:
-    """Build the pre-cutover ``system_mappings`` dict for one source.
+    """Project authored crosswalks into the public ``system_mappings`` shape.
 
-    Returns ``{target_system_id: {vocabulary_name, values,
-    unmapped_canonical?}}`` matching the shape the site's
-    ``Record<string, SystemMapping>`` TS interface expects. Returns
-    ``None`` if no crosswalks are authored for the given source (so the
-    caller can distinguish "no authored crosswalks" from "authored but
-    empty").
+    The legacy code lookup is preserved for unambiguous exact matches.
+    Review candidates retain their authored association without entering
+    that lookup. A source with no authored crosswalk returns ``None``.
     """
     bucket = index.get(SourceKey(source_kind, source_id))
     if not bucket:
@@ -174,55 +172,71 @@ def synthesize_system_mappings(
 
 
 def _doc_to_system_mapping(doc: dict[str, Any]) -> dict[str, Any]:
-    target_set = doc.get("target_value_set") or {}
-    pairs = doc.get("pairs") or []
+    source_set = doc["source_value_set"]
+    target_set = doc["target_value_set"]
+    pairs = doc["pairs"]
+    source_codes = defaultdict(set)
+    target_codes = defaultdict(set)
+    for pair in pairs:
+        source_code, target_code = pair["source_value"], pair["target_value"]
+        if source_code is not None and target_code is not None:
+            source_codes[target_code].add(source_code)
+            target_codes[source_code].add(target_code)
 
     values: list[dict[str, Any]] = []
-    unmapped_canonical: list[str] = []
-
+    unmapped_source_values: list[dict[str, Any]] = []
     for pair in pairs:
-        if not isinstance(pair, dict):
-            continue
-        target_value = pair.get("target_value")
-        source_value = pair.get("source_value")
-
-        if target_value is None:
-            if isinstance(source_value, str):
-                unmapped_canonical.append(source_value)
-            continue
-
-        label = pair.get("target_label")
-        if not isinstance(label, str) or not label:
-            label = str(target_value)
-        v: dict[str, Any] = {
-            "code": target_value,
-            "label": label,
-            "maps_to": source_value,
+        source_code, target_code = pair["source_value"], pair["target_value"]
+        details = {
+            key: value
+            for key, value in pair.items()
+            if key not in {"source_value", "target_value", "target_label"}
         }
-        if isinstance(pair.get("unmapped_reason"), str):
-            v["unmapped_reason"] = pair["unmapped_reason"]
-        values.append(v)
+        if target_code is None:
+            unmapped_source_values.append({"canonical_value": source_code, **details})
+            continue
 
-    sm: dict[str, Any] = {"values": values}
-    vocab_name = target_set.get("id")
-    target_sys = target_set.get("source_id")
-    # The crosswalk schema requires target_value_set.id to be non-empty,
-    # so the extractor falls back to the target system id when the
-    # legacy authoring had no vocabulary_name. Treat that fallback as
-    # "no name given" rather than synthesizing a redundant
-    # "System vocabulary: <system_id>" line on the site.
-    if isinstance(vocab_name, str) and vocab_name != target_sys:
-        sm["vocabulary_name"] = vocab_name
-    if unmapped_canonical:
-        sm["unmapped_canonical"] = unmapped_canonical
+        unique_source = len(source_codes[target_code]) == 1
+        unique_target = len(target_codes[source_code]) == 1
+        direct = pair["quality"] == "exact" and not any(
+            pair.get(field) for field in ("note", "migration_note", "condition")
+        )
+        direction = pair.get("direction")
+        if direction is None:
+            if direct and unique_source and unique_target:
+                direction = "bidirectional"
+            elif direct and unique_source:
+                direction = "external_to_publicschema"
+            elif direct and unique_target:
+                direction = "publicschema_to_external"
+            else:
+                direction = "unspecified"
 
-    # Re-order so vocabulary_name surfaces first when present (cosmetic;
-    # matches the pre-cutover authoring order so diffs against legacy
-    # output stay readable).
-    if "vocabulary_name" in sm:
-        sm = {
-            "vocabulary_name": sm["vocabulary_name"],
-            "values": sm["values"],
-            **({"unmapped_canonical": unmapped_canonical} if unmapped_canonical else {}),
-        }
-    return sm
+        maps_to = None
+        if direct and unique_source and direction in {"bidirectional", "external_to_publicschema"}:
+            maps_to = source_code
+        values.append({
+            **details,
+            "code": target_code,
+            "label": pair.get("target_label") or str(target_code),
+            "canonical_value": source_code,
+            "maps_to": maps_to,
+            "direction": direction,
+        })
+
+    mapping: dict[str, Any] = {
+        "source_value_set": source_set,
+        "target_value_set": target_set,
+        "standard": doc["standard"],
+        "values": values,
+    }
+    # The extractor falls back to the target system ID when the legacy
+    # table has no vocabulary name. The site does not need it twice.
+    if target_set["id"] != target_set["source_id"]:
+        mapping["vocabulary_name"] = target_set["id"]
+    if "notes" in doc:
+        mapping["notes"] = doc["notes"]
+    if unmapped_source_values:
+        mapping["unmapped_canonical"] = [row["canonical_value"] for row in unmapped_source_values]
+        mapping["unmapped_source_values"] = unmapped_source_values
+    return mapping

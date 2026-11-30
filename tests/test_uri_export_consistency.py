@@ -121,5 +121,5 @@ def test_uri_adjustment_preserves_date_string_and_enum_constraints(
         assert (property_uri, RDF.type, OWL.DatatypeProperty) in turtle
         assert (property_uri, RDFS.range, datatype) in turtle
     sex = URIRef(f"{PS}sex")
-    assert (sex, RDF.type, OWL.ObjectProperty) in turtle
-    assert (sex, RDFS.range, URIRef(f"{PS}Sex")) in turtle
+    assert (sex, RDF.type, OWL.DatatypeProperty) in turtle
+    assert set(turtle.objects(sex, RDFS.range)) == {XSD.string}

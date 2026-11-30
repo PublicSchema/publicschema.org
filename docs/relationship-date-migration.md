@@ -7,7 +7,7 @@ inclusive calendar validity.
 
 The published definitions use whole calendar days, and both the start and the end
 day are included: `end_date` is the last effective day
-([ADR-027](../decisions/027-end-date-boundary.md)). An inclusive source pair
+([ADR-027](https://github.com/PublicSchema/publicschema.org/blob/main/decisions/027-end-date-boundary.md)). An inclusive source pair
 therefore converts by renaming its keys. These fields are not timestamps and do
 not describe the time a source recorded a fact.
 

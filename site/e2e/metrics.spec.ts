@@ -26,7 +26,7 @@ for (const [locale, heading, calculation] of [
   ['fr', 'Indicateurs', 'Calcul'],
   ['es', 'Indicadores', 'Cálculo'],
 ]) {
-  test(`${locale} metrics journey preserves locale and identifies untranslated content`, async ({ page }) => {
+  test(`${locale} metrics journey preserves locale and distinguishes translated specifications`, async ({ page }) => {
     await page.goto(`/${locale}/metrics/`);
     await expect(page.locator('h1')).toHaveText(heading);
     await expect(page.locator('[data-translation-banner]')).toBeVisible();
@@ -45,7 +45,7 @@ for (const [locale, heading, calculation] of [
     await expect(page.locator('html')).toHaveAttribute('lang', alternate);
     await expect(page.locator('h1')).not.toHaveText('Page not found');
     await page.goto(`/${locale}/docs/metrics-spec/`);
-    await expect(page.locator('[data-translation-banner]')).toBeVisible();
+    await expect(page.locator('[data-translation-banner]')).toHaveCount(0);
     await expect(page.locator('.doc-content')).toContainText('MetricCalculation');
   });
 }

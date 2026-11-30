@@ -58,7 +58,7 @@ Cela vous donne un document de référence autonome pour chaque concept.
 
 ## Étape 2 : Examiner les propriétés de chaque concept
 
-Pour chaque concept, examinez la liste de propriétés et décidez lesquelles votre système a besoin. PublicSchema est descriptif, pas prescriptif : tout est optionnel. Adoptez les propriétés qui comptent pour votre cas d'utilisation.
+Pour chaque concept, examinez les propriétés et identifiez les champs nécessaires à votre cas d’usage. Documentez dans le profil d’échange les champs obligatoires, les règles de validation et les données que le destinataire est autorisé à recevoir.
 
 Pour chaque propriété que vous adoptez, alignez-vous sur :
 

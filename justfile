@@ -71,7 +71,7 @@ check-translations:
     uv run --locked python -m build.check_translations
 
 # Validate, lint, test, build, and check everything is clean
-check: validate validate-crosswalks lint check-translations test build
+check: validate validate-matchings validate-crosswalks lint check-translations test build
     @echo "All checks passed."
 
 # Install all dependencies (Python + Node)

@@ -159,11 +159,12 @@ class TestSynthesize:
         sm = out["openspp"]
         assert sm["vocabulary_name"] == "ISO 5218: Gender"
         assert "unmapped_canonical" not in sm
-        assert sm["values"] == [
-            {"code": "0", "label": "Not known", "maps_to": "not_known"},
-            {"code": "1", "label": "Male", "maps_to": "male"},
-            {"code": "2", "label": "Female", "maps_to": "female"},
+        assert [(row["code"], row["label"], row["maps_to"]) for row in sm["values"]] == [
+            ("0", "Not known", "not_known"),
+            ("1", "Male", "male"),
+            ("2", "Female", "female"),
         ]
+        assert all(row["direction"] == "bidirectional" for row in sm["values"])
 
     def test_with_unmapped_canonical_and_external_only(self, crosswalks_dir):
         index = load_crosswalks(crosswalks_dir)
@@ -195,6 +196,17 @@ class TestSynthesize:
         assert sm["vocabulary_name"] == "DHS hv206"
         assert sm["values"][0]["code"] == "1"
         assert sm["values"][0]["maps_to"] == "true"
+
+    def test_conflicting_exact_candidates_are_excluded_from_the_direct_lookup(self, crosswalks_dir):
+        index = load_crosswalks(crosswalks_dir)
+        sex = index[SourceKey("vocabulary", "sex")]["openspp"]
+        sex["pairs"].append({"source_value": "female", "target_value": "1", "quality": "exact"})
+
+        mappings = synthesize_system_mappings(index, "vocabulary", "sex")["openspp"]["values"]
+        candidates = [row for row in mappings if row["code"] == "1"]
+        assert {row["canonical_value"] for row in candidates} == {"male", "female"}
+        assert all(row["maps_to"] is None for row in candidates)
+        assert all(row["direction"] != "bidirectional" for row in candidates)
 
     def test_unknown_source_returns_none(self, crosswalks_dir):
         index = load_crosswalks(crosswalks_dir)

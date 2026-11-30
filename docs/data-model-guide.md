@@ -58,7 +58,7 @@ This gives you a self-contained reference document for each concept.
 
 ## Step 2: Review properties for each concept
 
-For each concept, review the property list and decide which ones your system needs. PublicSchema is descriptive, not prescriptive: everything is optional. Adopt the properties that matter for your use case.
+For each concept, review the property list and decide which fields your use case needs. Document required fields, validation rules and the data the receiver is authorized to receive in the exchange profile.
 
 For each property you adopt, align on:
 

@@ -7,7 +7,7 @@ Vocabulary mapping between PublicSchema v2 and [OpenSPP](https://github.com/Open
 - `matching.yaml`: the curated mapping, with `matches:` (vocabularies) and `no_match:` (v2 vocabularies with no OpenSPP equivalent and OpenSPP vocabularies with no v2 equivalent).
 - `extracted/`: raw Odoo vocabulary XML snapshots and selection-field inventories, committed so the mapping is reproducible offline.
 
-PublicSchema-side value mappings (canonical → external codes) live on the vocabulary YAMLs under `schema/vocabularies/*.yaml system_mappings.openspp`. The `matching.yaml` here is the editorial prose companion: prose notes, gaps, confidence, and citations back to the API or internal model.
+The authored value crosswalks are in `schema/value_crosswalks/`. The `matching.yaml` records integration notes, gaps and links to the API or internal model.
 
 ## Mapping target: OpenSPP REST API v2
 
@@ -28,13 +28,13 @@ Per-entry fields:
 | `api_field` | Pydantic schema attribute (Pass-B enums and typed fields) |
 | `api_coverage: none` | Flag on `internal_model` entries indicating no API surface exposes this vocabulary |
 | `confidence` | `high`, `medium`, or `low` |
-| `same_standard` | True when both sides reference the same international standard (ISO, UNESCO, ILO, etc.) |
+| `same_standard` | True when both sides draw on a common standard. Compare editions, representations and code sets before converting values. |
 
 ## Entries flagged `internal_model`
 
 A handful of OpenSPP vocabularies have no API surface in the current v2 API:
 
-- `gender-type` (res.partner.gender text enum): the API projects partner gender into `Individual.gender` as a CodeableConcept using ISO 5218 numeric codes. The internal-model entry is retained to document the text-enum shape; integrators consuming the API should use the `sex` mapping instead.
+- `gender-type` (res.partner.gender text enum): the API's `Individual.gender` supplies an ISO 5218 coding for sex. Use the `sex` crosswalk for that coding and verify the purpose and version of any separate internal gender field.
 - `grievance-status` (GRMTicketStageType): the GRM module is not exposed through REST API v2.
 - `event-severity` (GRMTicketSeverity and HazardIncidentSeverity): GRM and hazard modules are not exposed through REST API v2.
 
@@ -52,6 +52,4 @@ Extractor scripts that pull vocabulary XML and Pydantic schemas into `extracted/
 
 ## Cross-references with the schema
 
-Every vocabulary with `value_mapping` in `matching.yaml` has a corresponding `system_mappings.openspp` block on its vocabulary YAML (enforced by `tests/test_openspp_mapping.py`). The value mappings must agree in both places; the vocabulary YAMLs drive the build.
-
-No `external_equivalents.openspp` URIs are emitted on schema YAMLs for OpenSPP. OpenSPP alignment is purely value-level (code-to-code) rather than URI-level.
+The authored crosswalks drive the generated value-level tables. Their source versions may differ from the API overview in `matching.yaml`. Check the version and field purpose recorded with each crosswalk.

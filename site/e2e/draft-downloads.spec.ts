@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
@@ -117,6 +117,10 @@ test('guide links resolve declared downloads before locale prefixes', () => {
       .toBe('/registry-draft/examples/facility-roles/records.json');
     expect(documentationLink('/registry-draft/examples/public-services/records.json', source, locale))
       .toBe('/registry-draft/examples/public-services/records.json');
+    for (const artifact of ['/linkml-source.zip', '/manifest.json', '/vocabulary.json',
+      '/Person.schema.json', '/sp/Enrollment.schema.json', '/schemas/credentials/IdentityCredential.schema.json']) {
+      expect(documentationLink(artifact, source, locale)).toBe(artifact);
+    }
     expect(documentationLink('../examples/fhir-registry/private.json', source, locale))
       .toBe('../examples/fhir-registry/private.json');
     expect(documentationLink('https://hl7.org/fhir/R5/', source, locale)).toBe('https://hl7.org/fhir/R5/');
@@ -137,9 +141,11 @@ test('all new authored guide downloads resolve to published routes', async () =>
   const publishedPaths = new Set(authoredRoutes().map(({ params }) => `/registry-draft/${params.path}`));
   const renderer = new Marked();
   for (const slug of implementationGuideSlugs) {
-    const sourcePath = `docs/${docs[slug].file}`;
-    const raw = readFileSync(resolve(process.cwd(), '..', sourcePath), 'utf8');
     for (const locale of ['en', 'fr', 'es'] as const) {
+      const translated = `docs/${locale}/${docs[slug].file}`;
+      const sourcePath = locale !== 'en' && existsSync(resolve(process.cwd(), '..', translated))
+        ? translated : `docs/${docs[slug].file}`;
+      const raw = readFileSync(resolve(process.cwd(), '..', sourcePath), 'utf8');
       const html = rewriteDocumentationLinks(await renderer.parse(raw), sourcePath, locale);
       const links = Array.from(html.matchAll(/href="([^"]*)"/g), (match) => match[1]);
       for (const link of links) {
@@ -149,6 +155,50 @@ test('all new authored guide downloads resolve to published routes', async () =>
           expect(publishedPaths.has(link.split(/[?#]/)[0]), `${slug}: ${link}`).toBe(true);
         }
       }
+    }
+  }
+});
+
+test('FHIR guide lists only current native health properties', () => {
+  const raw = readFileSync(resolve(process.cwd(), '../docs/fhir-mapping-guide.md'), 'utf8');
+  const healthSection = raw.split('## Anthropometric and other health properties')[1].split('## Related resources')[0];
+  const vocabulary = JSON.parse(readFileSync(resolve('../dist/vocabulary.json'), 'utf8'));
+  const listed = Array.from(healthSection.matchAll(/^- (?:\[)?`([^`]+)`/gm), (match) => match[1]);
+  expect(listed.length).toBeGreaterThan(0);
+  for (const property of listed) {
+    expect(vocabulary.properties[property], `FHIR guide lists removed property ${property}`).toBeDefined();
+  }
+});
+
+test('served source bundle and historical context retain publication compatibility', async ({ request }) => {
+  const archive = await request.get('/linkml-source.zip');
+  expect(archive.status()).toBe(200);
+  expect(archive.headers()['content-type']).toBe('application/zip');
+  const source = readFileSync(resolve('../dist/linkml-source.zip'));
+  expect(createHash('sha256').update(await archive.body()).digest('hex'))
+    .toBe(createHash('sha256').update(source).digest('hex'));
+
+  const historical = await request.get('/ctx/0.3.0.jsonld');
+  expect(historical.status()).toBe(200);
+  expect(historical.headers()['content-type']).toBe('application/ld+json');
+  const oldContext = (await historical.json())['@context'];
+  expect(oldContext.alternateName).toEqual(oldContext.preferred_name);
+  expect(oldContext.alternateName).toBeDefined();
+  const current = await request.get('/ctx/draft.jsonld');
+  expect(current.status()).toBe(200);
+  const currentContext = (await current.json())['@context'];
+  expect(currentContext.preferred_name).toBeDefined();
+  expect(currentContext.alternateName).toBeUndefined();
+});
+
+test('localized validation guides link to shared schema artifacts', async ({ request }) => {
+  for (const locale of ['fr', 'es']) {
+    const guide = await request.get(`/${locale}/docs/jsonld-vc-guide/`);
+    expect(guide.status()).toBe(200);
+    const html = await guide.text();
+    for (const path of ['/linkml-source.zip', '/manifest.json', '/Person.schema.json', '/ctx/0.3.0.jsonld']) {
+      expect(html).toContain(`href="${path}"`);
+      expect((await request.get(path)).ok(), path).toBe(true);
     }
   }
 });
