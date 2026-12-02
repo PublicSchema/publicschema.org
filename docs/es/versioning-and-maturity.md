@@ -26,7 +26,7 @@ El compromiso de persistencia de los URI comienza cuando se publica un término 
 
 ## Versiones del contexto
 
-El contexto de borrador en `/ctx/draft.jsonld` puede cambiar. Archive los bytes usados para interpretar un documento histórico. Las fuentes del sitio incluyen el contexto exacto de la versión 0.3.0 en `/ctx/0.3.0.jsonld`. Su huella SHA-256 es `231382b4daee6fbb1b48f7a3789a03eba2a213240e31429044db5e8a512b96ac`.
+El contexto de borrador en `/ctx/draft.jsonld` puede cambiar. Archive los bytes usados para interpretar un documento histórico. El contexto archivado de la versión 0.3.0, en `/ctx/0.3.0.jsonld`, se generó a partir del commit `7352b36` de PublicSchema. Su huella SHA-256 es `231382b4daee6fbb1b48f7a3789a03eba2a213240e31429044db5e8a512b96ac`. Use la huella para comprobar los bytes que utilizó un despliegue anterior. [Commit de origen](https://github.com/PublicSchema/publicschema.org/tree/7352b360706c4002033e6db2919d9d3b6d13e7a8).
 
 En ese contexto, `alternateName` se expande a `https://publicschema.org/preferred_name`. Para volver a interpretar un documento original que hacía referencia a la URL del borrador, configure el cargador de documentos JSON-LD para que devuelva el contexto archivado al solicitar esa URL. Así se conservan el documento original y su interpretación. Compruebe la disponibilidad de los archivos en el despliegue que utilice.
 

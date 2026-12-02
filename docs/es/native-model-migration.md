@@ -2,6 +2,8 @@
 
 Estos cambios se aplican al borrador 0.4.0. Para releer registros anteriores, conserve el contexto y la versión del vocabulario originales. Si el documento usaba la URL del borrador, consulte la [guía de versiones](/es/docs/versioning-and-maturity/) y el [contexto 0.3.0 archivado](/ctx/0.3.0.jsonld).
 
+Las exportaciones RDF agregadas anteriores enlazaban los términos de cada dominio con alias en la raíz mediante `skos:exactMatch`. Consulte los términos nativos por su IRI declarado, como `https://publicschema.org/sp/Enrollment`. Revise las consultas y las inferencias guardadas que dependían de esos enlaces antes de usar el vocabulario actual.
+
 ## Nombres y fechas
 
 `preferred_name` conserva su predicado. Úselo cuando la fuente indique el nombre por el que la persona desea ser llamada. `alternateName` de schema.org puede representar un nombre anterior, un apodo o una abreviatura. Confirme el significado en la fuente antes de convertir el campo.

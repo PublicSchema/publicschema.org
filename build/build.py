@@ -654,6 +654,10 @@ def _add_document_fields(
     schema["allOf"] = clauses
 
 
+def _disclosure_digest_array_schema() -> dict:
+    return {"type": "array", "items": {"type": "string", "minLength": 1}}
+
+
 def _credential_claim_shape(properties: dict, selected: list[str], subject_type: str) -> dict:
     if not isinstance(selected, list) or not all(isinstance(field, str) for field in selected):
         raise ValueError(f"{subject_type}: credential claim fields must be a list of names")
@@ -665,7 +669,7 @@ def _credential_claim_shape(properties: dict, selected: list[str], subject_type:
         "additionalProperties": False,
         "properties": {
             "type": {"const": subject_type},
-            "_sd": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+            "_sd": _disclosure_digest_array_schema(),
             **{name: properties[name] for name in selected},
         },
     }
@@ -704,6 +708,45 @@ def _apply_credential_claim_profile(
         claims["anyOf"] = [{"required": [name]} for name in subject_fields]
     envelope["credentialSubject"] = claims
     envelope["iss"] = {**IRI_REFERENCE, "format": "uri", "description": "Issuer identifier (DID or URL)"}
+    envelope.update(
+        {
+            "aud": {
+                "description": "Intended JWT audience",
+                "oneOf": [
+                    {"type": "string", "minLength": 1},
+                    {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                ],
+            },
+            "jti": {"type": "string", "minLength": 1, "description": "JWT identifier"},
+            "vct#integrity": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Integrity metadata for the credential type",
+            },
+            "_sd": _disclosure_digest_array_schema(),
+            "status": {
+                "type": "object",
+                "description": "Token Status List reference for this credential",
+                "required": ["status_list"],
+                "additionalProperties": False,
+                "properties": {
+                    "status_list": {
+                        "type": "object",
+                        "required": ["idx", "uri"],
+                        "additionalProperties": False,
+                        "properties": {
+                            "idx": {"type": "integer", "minimum": 0},
+                            "uri": {
+                                **IRI_REFERENCE,
+                                "format": "uri",
+                                "description": "Status List Token URI",
+                            },
+                        },
+                    },
+                },
+            },
+        }
+    )
     schema["required"].append("credentialSubject")
     schema["additionalProperties"] = False
 

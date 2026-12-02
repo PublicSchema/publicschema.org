@@ -28,7 +28,9 @@ Only `IdentityCredential`, `EnrollmentCredential` and `PaymentCredential` have p
 
 The current contracts use versioned `vct` values. Select the exact received type in the [artifact manifest](/manifest.json). Its `legacy` entries identify the previous contracts for validating earlier credentials. Use the current version for new issuance. The PublicSchema record schemas referenced by each claim contract are bundled with it.
 
-Every schema requires `vct`, `iss`, `iat` and `credentialSubject`. The issuer identifier must have absolute-URI syntax. This does not establish who controls it or whether the verifier trusts that issuer. A `type` field is optional, but when supplied it must match the subject or nested record type. Optional `_sd` arrays contain non-empty strings. The schemas do not check their cryptographic meaning or the fields hidden behind them.
+Every schema requires `vct`, `iss`, `iat` and `credentialSubject`. The issuer identifier must have absolute-URI syntax. The verifier determines who controls it and whether to trust that issuer. An optional `type` must match the subject or nested record type.
+
+The envelope accepts optional `aud` as a string or an array of strings, `jti`, `vct#integrity`, and a Token Status List reference under `status.status_list`. The reference contains a non-negative `idx` and an absolute `uri`. An `_sd` array at the envelope, subject or nested record may be empty. Its entries are non-empty strings. Apply the claim allowlists to the visible claims after the verifier processes disclosures. [JWT claims](https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1), [SD-JWT disclosure digests](https://www.rfc-editor.org/rfc/rfc9901.html#section-4.2.4.1), [SD-JWT VC claims](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc-28#section-2.2.2.3), [Token Status List reference](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-6.2).
 
 The required visible fields below are schema requirements, not a complete privacy policy. Optional claims may be omitted or disclosed under an agreed policy. A field being optional does not make every way of hiding it interoperable.
 

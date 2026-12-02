@@ -2,6 +2,8 @@
 
 Ces changements s’appliquent au brouillon 0.4.0. Pour relire des données antérieures, conservez le contexte et la version du vocabulaire utilisés à l’origine. Si le document utilisait l’URL du brouillon, consultez le [guide des versions](/fr/docs/versioning-and-maturity/) et le [contexte 0.3.0 archivé](/ctx/0.3.0.jsonld).
 
+Les anciens exports RDF agrégés reliaient les termes des domaines à des alias à la racine avec `skos:exactMatch`. Interrogez les termes natifs par leur IRI déclaré, par exemple `https://publicschema.org/sp/Enrollment`. Revoyez les requêtes et les inférences mises en cache qui dépendaient de ces liens avant d’utiliser le vocabulaire actuel.
+
 ## Noms et dates
 
 `preferred_name` conserve son prédicat. Utilisez-le lorsque la source indique le nom par lequel la personne souhaite être appelée. L’alias `alternateName` de schema.org peut représenter un ancien nom, un surnom ou une abréviation. Examinez la signification dans la source avant de convertir le champ.

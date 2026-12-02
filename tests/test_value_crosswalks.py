@@ -273,6 +273,49 @@ class TestSynthesize:
         # empty" (the latter shouldn't happen but is unambiguous when it does).
         assert synthesize_system_mappings(index, "vocabulary", "nonexistent") is None
 
+    @pytest.mark.parametrize(
+        ("direction", "approved", "other", "maps_to"),
+        [
+            ("external_to_publicschema", ("male", 1), ("female", "1"), None),
+            ("external_to_publicschema", ("male", 1), (None, "1"), None),
+            ("external_to_publicschema", ("male", 1), ("female", "01"), "male"),
+            ("external_to_publicschema", ("male", "None"), ("female", None), "male"),
+            ("bidirectional", (1, "A"), ("1", "B"), None),
+            ("external_to_publicschema", (1, "A"), ("1", "B"), 1),
+        ],
+    )
+    def test_reviewed_lookups_check_code_spellings_in_their_authored_direction(
+        self, crosswalks_dir, direction, approved, other, maps_to
+    ):
+        index = load_crosswalks(crosswalks_dir)
+        crosswalk = index[SourceKey("vocabulary", "sex")]["openspp"]
+        crosswalk["pairs"] = [
+            {
+                "source_value": approved[0],
+                "target_value": approved[1],
+                "quality": "exact",
+                "direction": direction,
+                "lookup_review": {
+                    "version": "1.3.0",
+                    "evidence_uri": "https://example.org/evidence",
+                    "rationale": "Reviewed code pair.",
+                },
+            },
+            {
+                "source_value": other[0],
+                "target_value": other[1],
+                "quality": "unmapped" if None in other else "exact",
+            },
+        ]
+
+        values = synthesize_system_mappings(index, "vocabulary", "sex")["openspp"]["values"]
+        assert values[0]["code"] == approved[1]
+        assert values[0]["canonical_value"] == approved[0]
+        assert values[0]["maps_to"] == maps_to
+        if other[1] is not None:
+            assert values[1]["code"] == other[1]
+            assert values[1]["maps_to"] is None
+
     def test_vocab_name_equal_to_system_id_is_dropped(self, tmp_path):
         # The extractor falls back to the target system id when legacy
         # authoring had no vocabulary_name (the schema requires a non-empty

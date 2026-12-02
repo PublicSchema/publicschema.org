@@ -242,6 +242,80 @@ def test_versioned_identity_claim_schema_can_validate_with_a_private_offline_reg
 
 
 @pytest.mark.parametrize(
+    "audience", ["registry.example", ["registry.example", "https://verifier.example/"]]
+)
+def test_versioned_claims_accept_standard_optional_envelope_metadata(
+    built_vocabulary, schema_registry, audience
+):
+    from tests.conftest import EXAMPLES_DIR
+
+    schema = built_vocabulary["credential_schemas"]["EnrollmentCredential"]
+    validator = jsonschema.Draft202012Validator(
+        schema, registry=schema_registry, format_checker=jsonschema.FormatChecker()
+    )
+    payload = json.loads((EXAMPLES_DIR / "enrollment-credential.json").read_text())
+    payload.update(
+        {
+            "aud": audience,
+            "jti": "synthetic-credential-1",
+            "status": {"status_list": {"idx": 0, "uri": "https://issuer.example/status/1"}},
+            "vct#integrity": "sha256-tQj2SF22hzb5+LGdjZHu4NRSwIslvDcoY6KHHOWnYlk=",
+            "_sd": ["synthetic-digest"],
+        }
+    )
+    validator.validate(payload)
+
+    payload["_sd"] = []
+    payload["credentialSubject"]["_sd"] = []
+    validator.validate(payload)
+
+
+@pytest.mark.parametrize(
+    ("claims", "path", "keyword"),
+    [
+        ({"aud": [42]}, ["aud"], "oneOf"),
+        ({"jti": 42}, ["jti"], "type"),
+        ({"vct#integrity": ""}, ["vct#integrity"], "minLength"),
+        ({"_sd": [""]}, ["_sd", 0], "minLength"),
+        ({"status": {}}, ["status"], "required"),
+        ({"status": {"status_list": {"idx": 0}}}, ["status", "status_list"], "required"),
+        (
+            {"status": {"status_list": {"idx": -1, "uri": "https://issuer.example/status/1"}}},
+            ["status", "status_list", "idx"],
+            "minimum",
+        ),
+        (
+            {"status": {"status_list": {"idx": 0, "uri": "status/1"}}},
+            ["status", "status_list", "uri"],
+            "pattern",
+        ),
+        ({"pregnancy_status": "pregnant"}, [], "additionalProperties"),
+        (
+            {"credentialSubject": {"given_name": "Ada", "pregnancy_status": "pregnant"}},
+            ["credentialSubject"],
+            "additionalProperties",
+        ),
+    ],
+)
+def test_versioned_claims_validate_metadata_and_reject_fields_outside_the_allowlists(
+    built_vocabulary, schema_registry, claims, path, keyword
+):
+    schema = built_vocabulary["credential_schemas"]["IdentityCredential"]
+    validator = jsonschema.Draft202012Validator(
+        schema, registry=schema_registry, format_checker=jsonschema.FormatChecker()
+    )
+    payload = {
+        "vct": schema["properties"]["vct"]["const"],
+        "iss": "did:web:issuer.example",
+        "iat": 1700000000,
+        "credentialSubject": {"given_name": "Ada"},
+        **claims,
+    }
+    errors = list(validator.iter_errors(payload))
+    assert any(list(error.path) == path and error.validator == keyword for error in errors)
+
+
+@pytest.mark.parametrize(
     "filename",
     [
         "identity-credential",

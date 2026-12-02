@@ -5,6 +5,11 @@ used to interpret previously issued data. The [archived 0.3.0 context](/ctx/0.3.
 is available for replay. Follow the [versioning guidance](/docs/versioning-and-maturity/)
 when an original document names the mutable draft URL.
 
+Older aggregate RDF exports linked scoped terms to root-level aliases with
+`skos:exactMatch`. Query native terms by their declared IRIs, such as
+`https://publicschema.org/sp/Enrollment`. Review queries and cached entailments
+that relied on the old links before switching to the current vocabulary.
+
 ## Names and exact-day dates
 
 `preferred_name` keeps its predicate. Schema.org `alternateName` is no longer an

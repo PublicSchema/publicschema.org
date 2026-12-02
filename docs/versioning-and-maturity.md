@@ -26,7 +26,7 @@ Candidate publication begins the project's URI persistence commitment. Check the
 
 ## Context versions
 
-The draft context at `/ctx/draft.jsonld` is mutable. Archive the bytes used to interpret a historical document. The site source includes the exact 0.3.0 context at `/ctx/0.3.0.jsonld`. Its SHA-256 digest is `231382b4daee6fbb1b48f7a3789a03eba2a213240e31429044db5e8a512b96ac`.
+The draft context at `/ctx/draft.jsonld` is mutable. Archive the bytes used to interpret a historical document. The archived 0.3.0 context at `/ctx/0.3.0.jsonld` comes from a build of PublicSchema commit `7352b36`. Its SHA-256 digest is `231382b4daee6fbb1b48f7a3789a03eba2a213240e31429044db5e8a512b96ac`. Use the digest to check which bytes a historical deployment used. [Source commit](https://github.com/PublicSchema/publicschema.org/tree/7352b360706c4002033e6db2919d9d3b6d13e7a8).
 
 In that context, `alternateName` expands to `https://publicschema.org/preferred_name`. When replaying an original document that referenced the draft URL, configure the JSON-LD document loader to return the archived context for that URL. This preserves the source document and its original interpretation. Check artifact availability on the deployment you use.
 

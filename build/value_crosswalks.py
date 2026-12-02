@@ -185,8 +185,13 @@ def _valid_evidence_uri(uri: Any) -> bool:
 
 def lookup_review_errors(pairs: list[dict], version: str | None) -> dict[int, str]:
     """Explain why any proposed automatic lookup cannot be published."""
-    source_uses = Counter(pair["source_value"] for pair in pairs)
-    target_uses = Counter(pair["target_value"] for pair in pairs)
+    # CSV and JSON object keys can give a numeric code and its string spelling the same key.
+    source_uses = Counter(
+        str(pair["source_value"]) for pair in pairs if pair["source_value"] is not None
+    )
+    target_uses = Counter(
+        str(pair["target_value"]) for pair in pairs if pair["target_value"] is not None
+    )
 
     errors = {}
     for index, pair in enumerate(pairs):
@@ -209,8 +214,8 @@ def lookup_review_errors(pairs: list[dict], version: str | None) -> dict[int, st
             errors[index] = "lookup_review requires an explicit import direction"
         elif any(pair.get(field) for field in ("note", "migration_note", "condition", "unmapped_reason")):
             errors[index] = "lookup_review requires a pair without qualifications"
-        elif target_uses[target] != 1 or (
-            direction == "bidirectional" and source_uses[source] != 1
+        elif target_uses[str(target)] != 1 or (
+            direction == "bidirectional" and source_uses[str(source)] != 1
         ):
             errors[index] = "lookup_review requires unambiguous codes in its authored direction"
     return errors

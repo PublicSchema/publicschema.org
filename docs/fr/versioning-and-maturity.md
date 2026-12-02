@@ -26,7 +26,7 @@ L’engagement de pérennité des URI commence lors de la publication au niveau 
 
 ## Versions du contexte
 
-Le contexte `/ctx/draft.jsonld` peut changer. Archivez les octets utilisés pour interpréter un document historique. Les sources du site contiennent le contexte exact de la version 0.3.0 à l’adresse `/ctx/0.3.0.jsonld`. Son empreinte SHA-256 est `231382b4daee6fbb1b48f7a3789a03eba2a213240e31429044db5e8a512b96ac`.
+Le contexte `/ctx/draft.jsonld` peut changer. Archivez les octets utilisés pour interpréter un document historique. Le contexte archivé de la version 0.3.0, disponible à l’adresse `/ctx/0.3.0.jsonld`, a été généré à partir du commit `7352b36` de PublicSchema. Son empreinte SHA-256 est `231382b4daee6fbb1b48f7a3789a03eba2a213240e31429044db5e8a512b96ac`. Utilisez cette empreinte pour vérifier les octets utilisés lors d’un ancien déploiement. [Commit source](https://github.com/PublicSchema/publicschema.org/tree/7352b360706c4002033e6db2919d9d3b6d13e7a8).
 
 Dans ce contexte, `alternateName` se développe en `https://publicschema.org/preferred_name`. Pour relire un document qui référençait l’URL du brouillon, configurez le chargeur JSON-LD afin qu’il renvoie le contexte archivé pour cette URL. Le document source et son interprétation d’origine sont ainsi préservés. Vérifiez la disponibilité des fichiers sur le déploiement utilisé.
 
