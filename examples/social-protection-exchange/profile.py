@@ -11,6 +11,7 @@ import re
 import sys
 from datetime import date, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
 from profile_support import check_evidence_target, parse_day  # noqa: E402
@@ -120,6 +121,17 @@ def index_records(records):
     for record in records:
         required(record, ("@id", "@type"))
         key = record["@id"]
+        # JSON-LD expansion preserves identifiers with a scheme and a // authority.
+        try:
+            absolute_http = (
+                isinstance(key, str)
+                and key.lower().startswith(("https://", "http://"))
+                and bool(urlsplit(key).hostname)
+            )
+        except ValueError:
+            absolute_http = False
+        if not absolute_http:
+            raise ProfileError(f"{key!r}: record @id must be an absolute HTTP(S) IRI")
         if key in index:
             raise ProfileError(f"{key}: duplicate record identity")
         index[key] = record

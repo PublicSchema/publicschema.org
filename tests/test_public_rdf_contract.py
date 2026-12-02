@@ -3,6 +3,7 @@
 import pytest
 from pyshacl import validate
 from rdflib import Literal, Namespace, URIRef
+from rdflib.collection import Collection
 from rdflib.namespace import OWL, RDF, RDFS, SH, SKOS, XSD
 
 from tests.conftest import jsonld_graph
@@ -81,6 +82,29 @@ def test_downloaded_rdf_term_ranges_match_the_aggregate(
     for doc_key in (f"properties/{term}.jsonld", f"concepts/{concept}.jsonld"):
         graph = jsonld_graph(built_vocabulary["jsonld_docs"][doc_key], built_vocabulary["context"])
         assert set(graph.objects(uri, range_includes)) == {expected}, doc_key
+
+
+def test_decimal_slot_downloads_describe_the_accepted_rdf_numeric_types(
+    built_vocabulary, owl_graph, shacl_graph
+):
+    term = PS.payment_amount
+    type_union = owl_graph.value(term, RDFS.range)
+    assert type_union is not None
+    members = owl_graph.value(type_union, OWL.unionOf)
+    assert members is not None
+    datatypes = {XSD.decimal, XSD.integer, XSD.double}
+    assert set(Collection(owl_graph, members)) == datatypes
+    range_includes = URIRef("https://schema.org/rangeIncludes")
+    for doc_key in ("properties/payment_amount.jsonld", "concepts/PaymentEvent.jsonld"):
+        graph = jsonld_graph(built_vocabulary["jsonld_docs"][doc_key], built_vocabulary["context"])
+        assert set(graph.objects(term, range_includes)) == datatypes, doc_key
+
+    payment = {"@type": "PaymentEvent", "payment_amount": 12.5}
+    graph = jsonld_graph(payment, built_vocabulary["context"])
+    (literal,) = graph.objects(predicate=term)
+    assert literal.datatype == XSD.double
+    conforms, _, report = validate(graph, shacl_graph=shacl_graph)
+    assert conforms, report
 
 
 def test_occupation_taxonomy_preserves_authored_parent_code(owl_graph):

@@ -66,6 +66,10 @@ compact `@type` from the supported example types: `Person`, `Household`, `Progra
 Full type IRIs, type arrays and additional record kinds need a different profile or
 an explicit conversion before validation.
 
+Use an absolute HTTP(S) IRI for each record's `@id`. JSON-LD expansion preserves
+that spelling, so the local index and RDF graph use the same identity. Use the
+same IRI for local references. [JSON-LD 1.1 IRI expansion](https://www.w3.org/TR/json-ld11-api/#iri-expansion)
+
 Use native field names and the same PublicSchema context used for the structural
 checks. Records may omit `@context` or name
 `https://publicschema.org/ctx/draft.jsonld` explicitly. Local context objects,

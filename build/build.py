@@ -137,11 +137,15 @@ def _language_tagged(texts: dict) -> list[dict]:
 
 def _resolve_range_includes(
     prop: dict, out_concepts: dict[str, dict], *, native: bool,
-) -> str:
+) -> str | list[str]:
     """Map a property to the value kind used in its JSON-LD representation."""
     prop_type = prop.get("type", "string")
     if native and prop_type == "geojson_geometry":
         return "rdf:JSON"
+    if native and prop_type == "decimal":
+        from build.public_vocabulary_graph import DECIMAL_DATATYPES
+
+        return [str(datatype) for datatype in DECIMAL_DATATYPES]
     ref_id = prop_type.removeprefix("concept:") if prop_type.startswith("concept:") else None
     if native and prop_type == "uri":
         ref_id = prop.get("references")

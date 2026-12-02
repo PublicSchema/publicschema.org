@@ -244,6 +244,43 @@ def test_fixed_context_type_alias_cannot_admit_person_identifiers(
         p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
 
 
+def test_compact_and_absolute_record_ids_cannot_describe_the_same_rdf_subject(
+    built_vocabulary, schema_registry, shacl_graph, subclass_hierarchy
+):
+    expanded = "https://schema.org/sample-instrument"
+    records = [
+        {"@id": key, "@type": "Instrument", "name": "Example instrument"}
+        for key in ("schema:sample-instrument", expanded)
+    ]
+    validator = jsonschema.Draft202012Validator(
+        built_vocabulary["concept_schemas"]["Instrument"],
+        registry=schema_registry,
+        format_checker=jsonschema.FormatChecker(),
+    )
+    for item in records:
+        validator.validate(item)
+    changed = [*RECORDS, *records]
+    graph = jsonld_graph(changed, built_vocabulary["context"])
+    conforms, _, report = validate(graph, shacl_graph=shacl_graph, ont_graph=subclass_hierarchy)
+    assert conforms, report
+    ps = Namespace("https://publicschema.org/")
+    assert (URIRef(expanded), RDF.type, ps.Instrument) in graph
+    assert (URIRef("schema:sample-instrument"), RDF.type, ps.Instrument) not in graph
+
+    p = profile()
+    with pytest.raises(p.ProfileError, match=r"record @id must be an absolute HTTP\(S\) IRI"):
+        p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
+    p.validate_exchange(
+        [*RECORDS, records[1]], as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z"
+    )
+    with pytest.raises(p.ProfileError, match="duplicate record identity"):
+        p.validate_exchange(
+            [*RECORDS, records[1], records[1]],
+            as_of="2026-06-01T12:00:00Z",
+            known_at="2026-06-01T12:00:00Z",
+        )
+
+
 @pytest.mark.parametrize("field", ["rdf:type", str(RDF.type)])
 def test_qualified_predicates_are_outside_the_compact_record_boundary(field):
     changed = copy.deepcopy(RECORDS)
