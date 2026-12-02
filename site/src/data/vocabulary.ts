@@ -110,6 +110,11 @@ export interface MappingDetails {
   note?: string;
   migration_note?: string;
   condition?: string;
+  lookup_review?: {
+    version: string;
+    evidence_uri: string;
+    rationale: string;
+  };
 }
 
 export interface SystemMappingValue extends MappingDetails {

@@ -20,7 +20,7 @@ import json
 
 import pytest
 import rdflib
-from rdflib.namespace import RDF, RDFS, SKOS, XSD
+from rdflib.namespace import OWL, RDF, RDFS, SKOS, XSD
 
 from build.build import build_vocabulary
 from tests.conftest import SCHEMA_DIR
@@ -131,7 +131,7 @@ class TestRangeIncludesTargetsAreValid:
     Valid targets are:
     - XSD datatype URIs (http://www.w3.org/2001/XMLSchema#...)
     - Known concept URIs (subject of rdf:type rdfs:Class)
-    - The GeoJSON geometry URI (https://purl.org/geojson/vocab#Geometry)
+    - RDF JSON literals, generic RDF resources, and the legacy GeoJSON range
 
     Anything else is a broken type reference, most likely caused by a typo
     in a property YAML type field or a missing range-to-URI mapping in the
@@ -155,11 +155,11 @@ class TestRangeIncludesTargetsAreValid:
                 continue
             if obj in classes:
                 continue
-            if obj == GEOJSON_GEOMETRY_URI:
+            if obj in {RDF.JSON, OWL.Thing, GEOJSON_GEOMETRY_URI}:
                 continue
             violations.append(
                 f"Property <{subj}> has rangeIncludes <{obj}> "
-                f"which is not an XSD type, a known concept, or the GeoJSON geometry URI."
+                "which is outside the set of supported range types."
             )
 
         assert violations == [], (

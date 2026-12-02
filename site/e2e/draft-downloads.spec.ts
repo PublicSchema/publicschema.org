@@ -211,3 +211,21 @@ test('localized validation guides link to shared schema artifacts', async ({ req
     }
   }
 });
+
+test('credential downloads dispatch current and legacy claims by vct', async ({ request }) => {
+  const manifest = await (await request.get('/manifest.json')).json();
+  expect(Object.keys(manifest.credentials).sort()).toEqual(['EnrollmentCredential', 'IdentityCredential', 'PaymentCredential']);
+  for (const [name, entry] of Object.entries(manifest.credentials)) {
+    const current = entry as { schema: string; vct: string; legacy: Array<{ schema: string; vct: string }> };
+    expect(current.schema).toBe(`/schemas/credentials/0.4.0/${name}.schema.json`);
+    expect(current.legacy).toHaveLength(1);
+    expect(current.legacy[0].schema).toBe(`/schemas/credentials/${name}.schema.json`);
+    for (const contract of [current, ...current.legacy]) {
+      const response = await request.get(contract.schema);
+      expect(response.ok(), contract.schema).toBe(true);
+      const schema = await response.json();
+      expect(schema.$id).toBe(`https://publicschema.org${contract.schema}`);
+      expect(schema.properties.vct.const).toBe(contract.vct);
+    }
+  }
+});

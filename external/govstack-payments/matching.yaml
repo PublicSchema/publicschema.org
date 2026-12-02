@@ -79,20 +79,11 @@ matches:
     external_only: []
 - v2_vocabulary: voucher-status
   external_vocabulary: VoucherStatus
-  external_source: VoucherStatus.yml (status integer 01-06, 9); spec/7-data-structures.md section 7.3
-  confidence: high
-  notes: GovStack defines a two-phase lifecycle (pre-activation then activation) that maps cleanly to
-    PublicSchema's created/issued distinction. Six of seven GovStack statuses map directly. Code 9 (Error)
-    is an operational state, not a lifecycle status. The spec narrative also mentions Blocked and Not
-    Existing states which may correspond to unnamed codes.
-  value_mapping:
-    '01': created
-    '02': issued
-    '03': redeemed
-    '04': cancelled
-    '05': suspended
-    '06': expired
-    '9': null
+  external_source: spec/.gitbook/assets/VoucherStatus.yml
+  confidence: low
+  notes: The VoucherStatus response defines the integer range from 01 through 06 and code 9 for an
+    operational error. The public OpenAPI schema supplies no meaning per lifecycle code. Consult the
+    versioned implementation table before applying any candidate from the value crosswalk.
   gaps:
     v2_only:
     - partially_redeemed

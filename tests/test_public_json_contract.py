@@ -20,6 +20,9 @@ PILOT = "https://pilot.example/terms/"
     [
         ({"type": "Person", "nationality": "gb", "sex": "female"}, True),
         ({"@type": f"{PS}Person", "givenName": "Ada", "birthDate": "1980-07-07"}, True),
+        ({"@type": "Person", "@id": "https://registre.example/élèves/1"}, True),
+        ({"@type": "Person", "@id": "https://registry.example/คน/๑"}, True),
+        ({"@type": "Person", "@id": "records/person-1"}, False),
         ({"nationality": "GB"}, False),
         ({"nationality": "zz"}, False),
         ({"type": "Person", "givn_name": "Ada"}, False),
@@ -40,6 +43,7 @@ def test_person_schema_checks_published_fields_codes_and_types(
     ("address", "conforms"),
     [
         ("https://pilot.example/address/42", True),
+        ("https://registre.example/adresses/école", True),
         ({"@id": "https://pilot.example/address/42"}, True),
         ({"@type": "Address", "city": "Example"}, True),
         ({"@type": "Vehicle"}, False),
@@ -50,7 +54,9 @@ def test_household_address_accepts_typed_objects_and_portable_links(
     built_vocabulary, schema_registry, address, conforms
 ):
     schema = built_vocabulary["concept_schemas"]["Household"]
-    validator = jsonschema.Draft202012Validator(schema, registry=schema_registry)
+    validator = jsonschema.Draft202012Validator(
+        schema, registry=schema_registry, format_checker=jsonschema.FormatChecker()
+    )
     assert validator.is_valid({"address": address}) is conforms
 
 
@@ -209,6 +215,30 @@ def test_identity_credential_cannot_accept_an_empty_envelope_or_an_entire_person
     validator = jsonschema.Draft202012Validator(schema, registry=schema_registry)
     payload = {"vct": schema["properties"]["vct"]["const"], "iat": 1700000000, **claims}
     assert validator.is_valid(payload) is conforms
+
+
+def test_versioned_identity_claim_schema_can_validate_with_a_private_offline_registry(
+    built_vocabulary,
+):
+    from referencing import Registry
+
+    schema = built_vocabulary["credential_schemas"]["IdentityCredential"]
+    vct = PS + "schemas/credentials/0.4.0/IdentityCredential"
+    assert schema["$id"] == vct + ".schema.json"
+    assert schema["properties"]["vct"]["const"] == vct
+
+    validator = jsonschema.Draft202012Validator(
+        schema, registry=Registry(), format_checker=jsonschema.FormatChecker()
+    )
+    payload = {
+        "vct": vct,
+        "iss": "did:web:issuer.example",
+        "iat": 1700000000,
+        "credentialSubject": {"identifiers": [{"identifier_value": "synthetic-id"}]},
+    }
+    validator.validate(payload)
+    assert not validator.is_valid({**payload, "vct": PS + "schemas/credentials/IdentityCredential"})
+    assert not validator.is_valid({**payload, "iss": "https://registre.example/émetteur"})
 
 
 @pytest.mark.parametrize(

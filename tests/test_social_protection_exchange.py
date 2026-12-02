@@ -7,6 +7,7 @@ from pathlib import Path
 import jsonschema
 import pytest
 from pyshacl import validate
+from rdflib import Literal, Namespace, URIRef
 
 from tests.conftest import jsonld_graph, load_example
 
@@ -197,3 +198,197 @@ def test_collection_conditions_are_named_profile_rules(mode):
     observation["administration_mode"] = "self"
     del observation["respondent_relationship"]
     p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
+
+
+def test_inline_respondent_passes_base_shapes_but_cannot_bypass_minimization(
+    built_vocabulary, schema_registry, shacl_graph, subclass_hierarchy
+):
+    changed = copy.deepcopy(RECORDS)
+    record(changed, "observation")["respondent"] = {
+        "@id": BASE + "proxy",
+        "@type": "Person",
+        "pregnancy_status": "pregnant",
+    }
+    schema = built_vocabulary["concept_schemas"]["FunctioningProfile"]
+    jsonschema.Draft202012Validator(schema, registry=schema_registry).validate(
+        record(changed, "observation")
+    )
+    graph = jsonld_graph(changed, built_vocabulary["context"])
+    conforms, _, report = validate(graph, shacl_graph=shacl_graph, ont_graph=subclass_hierarchy)
+    assert conforms, report
+    ps = Namespace("https://publicschema.org/")
+    assert (URIRef(BASE + "proxy"), ps.pregnancy_status, Literal("pregnant")) in graph
+    p = profile()
+    with pytest.raises(p.ProfileError, match=r"observation.respondent: identity-only reference"):
+        p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
+
+
+@pytest.mark.parametrize("field", ["respondent", "subject", "performed_by"])
+@pytest.mark.parametrize("mode", ["proxy", "self"])
+def test_reference_boundary_includes_optional_person_links(field, mode):
+    changed = copy.deepcopy(RECORDS)
+    observation = record(changed, "observation")
+    observation["administration_mode"] = mode
+    observation[field] = {"@id": BASE + "proxy", "@type": "Person", "pregnancy_status": "pregnant"}
+    p = profile()
+    with pytest.raises(p.ProfileError, match=rf"observation.{field}: identity-only reference"):
+        p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
+
+
+def test_anonymous_membership_cannot_hide_an_inline_person():
+    changed = copy.deepcopy(RECORDS)
+    record(changed, "household")["memberships"] = [
+        {
+            "@type": "GroupMembership",
+            "person": {
+                "@id": BASE + "proxy",
+                "@type": "Person",
+                "pregnancy_status": "pregnant",
+            },
+        }
+    ]
+    p = profile()
+    with pytest.raises(
+        p.ProfileError, match=r"household.memberships\[0\]: identity-only reference"
+    ):
+        p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
+
+
+def test_context_override_cannot_reinterpret_an_allowed_person_field(
+    built_vocabulary, schema_registry, shacl_graph, subclass_hierarchy
+):
+    changed = copy.deepcopy(RECORDS)
+    person = record(changed, "person")
+    person["@context"] = {"given_name": "https://publicschema.org/pregnancy_status"}
+    person["given_name"] = "pregnant"
+    jsonschema.Draft202012Validator(
+        built_vocabulary["concept_schemas"]["Person"], registry=schema_registry
+    ).validate(person)
+    graph = jsonld_graph(changed, built_vocabulary["context"])
+    conforms, _, report = validate(graph, shacl_graph=shacl_graph, ont_graph=subclass_hierarchy)
+    assert conforms, report
+    ps = Namespace("https://publicschema.org/")
+    assert (URIRef(BASE + "person"), ps.pregnancy_status, Literal("pregnant")) in graph
+    p = profile()
+    with pytest.raises(p.ProfileError, match="fixed native context"):
+        p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
+
+
+def test_additional_full_iri_person_cannot_skip_the_compact_record_checks():
+    changed = copy.deepcopy(RECORDS)
+    changed.append(
+        {
+            "@id": BASE + "additional",
+            "@type": "https://publicschema.org/Person",
+            "pregnancy_status": "pregnant",
+        }
+    )
+    p = profile()
+    with pytest.raises(p.ProfileError, match="supported compact record type"):
+        p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
+
+
+def test_inline_identifier_cannot_attach_values_to_an_existing_person_identity():
+    changed = copy.deepcopy(RECORDS)
+    record(changed, "assignment")["assigned_identifier"]["@id"] = BASE + "proxy"
+    p = profile()
+    with pytest.raises(p.ProfileError, match="identity-only reference"):
+        p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
+
+
+@pytest.mark.parametrize("form", ["uri", "id", "typed"])
+def test_identity_only_respondent_forms_remain_valid(
+    built_vocabulary, schema_registry, shacl_graph, subclass_hierarchy, form
+):
+    changed = copy.deepcopy(RECORDS)
+    value = BASE + "proxy"
+    if form != "uri":
+        value = {"@id": value}
+        if form == "typed":
+            value["@type"] = "Person"
+    observation = record(changed, "observation")
+    observation["respondent"] = value
+    jsonschema.Draft202012Validator(
+        built_vocabulary["concept_schemas"]["FunctioningProfile"], registry=schema_registry
+    ).validate(observation)
+    conforms, _, report = validate(
+        jsonld_graph(changed, built_vocabulary["context"]),
+        shacl_graph=shacl_graph,
+        ont_graph=subclass_hierarchy,
+    )
+    assert conforms, report
+    profile().validate_exchange(
+        changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z"
+    )
+
+
+@pytest.mark.parametrize("form", ["inline", "uri", "id", "typed"])
+def test_explicit_inline_values_and_evidence_are_preserved(form):
+    changed = copy.deepcopy(RECORDS)
+    evidence = {
+        "@type": "EvidenceAssertion",
+        "assertion_uri": BASE + "active",
+        "assertion_authority": {"@id": BASE + "authority", "@type": "Organization"},
+        "evidence_source": BASE + "source/v1",
+        "evidence_role": "supports",
+        "recorded_at": "2026-01-02T10:00:00Z",
+    }
+    if form == "inline":
+        value = evidence
+    else:
+        evidence["@id"] = BASE + "active-evidence"
+        changed.append(evidence)
+        value = evidence["@id"] if form == "uri" else {"@id": evidence["@id"]}
+        if form == "typed":
+            value["@type"] = "EvidenceAssertion"
+    record(changed, "active")["evidence_assertions"] = [value]
+    before = copy.deepcopy(changed)
+    profile().validate_exchange(
+        changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z"
+    )
+    assert changed == before
+
+
+def test_allowed_inline_evidence_does_not_exempt_its_nested_entity_references():
+    changed = copy.deepcopy(RECORDS)
+    record(changed, "active")["evidence_assertions"] = [
+        {
+            "@type": "EvidenceAssertion",
+            "assertion_uri": BASE + "active",
+            "assertion_authority": {
+                "@id": BASE + "authority",
+                "@type": "Organization",
+                "name": "inline name",
+            },
+            "evidence_source": BASE + "source/v1",
+            "evidence_role": "supports",
+            "recorded_at": "2026-01-02T10:00:00Z",
+        }
+    ]
+    p = profile()
+    with pytest.raises(p.ProfileError, match="assertion_authority: identity-only reference"):
+        p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
+
+
+def test_fixed_native_context_is_optional_but_explicit_url_remains_supported():
+    changed = copy.deepcopy(RECORDS)
+    p = profile()
+    for item in changed:
+        item["@context"] = p.CONTEXT_URL
+    p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
+
+
+def test_membership_description_can_be_separate_without_inlining_person_data():
+    changed = copy.deepcopy(RECORDS)
+    changed.append(
+        {
+            "@id": BASE + "membership",
+            "@type": "GroupMembership",
+            "person": {"@id": BASE + "proxy", "@type": "Person"},
+            "group": {"@id": BASE + "household", "@type": "Household"},
+        }
+    )
+    record(changed, "household")["memberships"] = [{"@id": BASE + "membership"}]
+    profile().validate_exchange(
+        changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z"
+    )

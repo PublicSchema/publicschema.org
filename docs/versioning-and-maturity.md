@@ -30,6 +30,10 @@ The draft context at `/ctx/draft.jsonld` is mutable. Archive the bytes used to i
 
 In that context, `alternateName` expands to `https://publicschema.org/preferred_name`. When replaying an original document that referenced the draft URL, configure the JSON-LD document loader to return the archived context for that URL. This preserves the source document and its original interpretation. Check artifact availability on the deployment you use.
 
+## Credential claim versions
+
+Credential profiles declare their own `claim_profile_version` in `schema/credentials.yaml`. Each incompatible revision gets a new `vct` and JSON Schema ID. The [artifact manifest](/manifest.json) lists the current type and schema and any `legacy` versions for validating earlier payloads. Verifiers select the schema by the exact received `vct`. The earlier unversioned types retain their 0.3.0 claim schemas. Bundles include the PublicSchema record schemas referenced by each claim schema. External schema references keep their original URLs.
+
 ## Source and release snapshots
 
 Unpack `linkml-source.zip` and open its root `publicschema.yaml` with LinkML. The archive retains the relative paths of the imported source modules, including external partial models used for authoring. The LinkML runtime supplies `linkml:types`. The public RDF vocabulary and record shapes have a narrower scope than the source composite.

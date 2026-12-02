@@ -17,6 +17,7 @@ from profile_support import check_evidence_target, parse_day  # noqa: E402
 
 NAME = "SyntheticSocialProtectionExchangeV1"
 BASE = "https://example.org/social-protection/"
+CONTEXT_URL = "https://publicschema.org/ctx/draft.jsonld"
 PARTIES = {"Person", "Household"}
 ORGANIZATIONS = {"Organization", "PublicOrganization"}
 STATUSES = {"pending_verification", "waitlisted", "active", "suspended", "closed", "graduated"}
@@ -68,6 +69,42 @@ REQUIRED = {
 }
 
 
+REFERENCE_FIELDS = {"@id", "@type"}
+SUPPORTED_RECORD_TYPES = (
+    set(REQUIRED)
+    | ORGANIZATIONS
+    | {
+        "SoftwareAgent",
+        "Instrument",
+        "EvidenceAssertion",
+        "GroupMembership",
+    }
+)
+INLINE_FIELDS = {
+    "assigned_identifier": (
+        "Identifier",
+        {
+            "@type",
+            "identifier_value",
+            "identifier_scheme_id",
+            "identifier_scheme_name",
+            "identifier_type",
+        },
+    ),
+    "evidence_assertions": (
+        "EvidenceAssertion",
+        {
+            "@type",
+            "assertion_uri",
+            "evidence_source",
+            "evidence_role",
+            "assertion_authority",
+            "recorded_at",
+        },
+    ),
+}
+
+
 class ProfileError(ValueError):
     """An addressed failure of the named synthetic exchange profile."""
 
@@ -94,6 +131,10 @@ def identity(value):
 
 
 def reference(index, value, allowed, path):
+    if isinstance(value, dict) and ("@id" not in value or set(value) - REFERENCE_FIELDS):
+        raise ProfileError(
+            f"{path}: identity-only reference required; describe the entity in a top-level record"
+        )
     key = identity(value)
     if not isinstance(key, str) or key not in index:
         raise ProfileError(f"{path}: missing referenced record {key}")
@@ -103,6 +144,43 @@ def reference(index, value, allowed, path):
     if allowed is not None and target["@type"] not in allowed:
         raise ProfileError(f"{path}: wrong referenced type {target['@type']}")
     return target
+
+
+def check_nested_input(index, value, path, field):
+    """Keep entity descriptions out of links, including optional or unhandled links."""
+    if isinstance(value, list):
+        for position, item in enumerate(value):
+            check_nested_input(index, item, f"{path}[{position}]", field)
+    elif isinstance(value, dict):
+        if field in INLINE_FIELDS and "@id" not in value:
+            kind, fields = INLINE_FIELDS[field]
+            if set(value) - fields or value.get("@type") not in (None, kind):
+                raise ProfileError(
+                    f"{path}: only an anonymous inline {kind} with its declared fields is permitted"
+                )
+            for child_field, child_value in value.items():
+                check_nested_input(index, child_value, f"{path}.{child_field}", child_field)
+        else:
+            reference(index, value, None, path)
+
+
+def check_input_boundary(index):
+    """Apply this example's compact, fixed-context document boundary before field checks."""
+    for key, record in index.items():
+        kind = record["@type"]
+        if not isinstance(kind, str) or kind not in SUPPORTED_RECORD_TYPES:
+            raise ProfileError(f"{key}.@type: supported compact record type required")
+        for field, value in record.items():
+            path = f"{key}.{field}"
+            if field == "@context":
+                if value != CONTEXT_URL:
+                    raise ProfileError(f"{path}: use the fixed native context {CONTEXT_URL}")
+            elif field.startswith("@") and field not in REFERENCE_FIELDS:
+                raise ProfileError(
+                    f"{path}: JSON-LD document keyword is outside this example's input boundary"
+                )
+            else:
+                check_nested_input(index, value, path, field)
 
 
 def timestamp(value, path):
@@ -201,6 +279,7 @@ def identifiers_at(records, subject_uri, on_day):
 def validate_exchange(records, *, as_of, known_at):
     """Check complete local data for this profile and its configured synthetic authority."""
     index = index_records(records)
+    check_input_boundary(index)
     if not any(record["@type"] == "Enrollment" for record in records):
         raise ProfileError(f"{NAME}: at least one enrollment is required")
     timestamp(as_of, "as_of")

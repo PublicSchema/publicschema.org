@@ -254,7 +254,7 @@
             "dhis2_field": "status",
             "target_concept": "sp/Enrollment",
             "target_property": "status",
-            "notes": "EnrollmentStatus (ACTIVE, COMPLETED, CANCELLED) value-mapped via sp/enrollment-status system_mappings."
+            "notes": "The sp/enrollment-status crosswalk lists candidates and the evidence required to interpret DHIS2 states."
           },
           {
             "dhis2_field": "orgUnit",

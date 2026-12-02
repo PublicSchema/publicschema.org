@@ -45,7 +45,7 @@ data = {"type": "Person", "given_name": "Amina", "date_of_birth": "1988-03-15"}
 Draft202012Validator(schema, format_checker=FormatChecker()).validate(data)
 ```
 
-Download [Person.schema.json](/Person.schema.json) for this example. The [manifest](/manifest.json) lists paths for other types. Install any referenced schemas in your local validator registry. The JSON Schema checks fields, code values and IRI syntax. SHACL validates the RDF graph. For a class constraint on a link, include the related node with its RDF type in the supplied graph. Use a typed focus node and the shapes selected by your profile.
+Download [Person.schema.json](/Person.schema.json) for this example. The [manifest](/manifest.json) lists paths for other types. Install any referenced schemas in your local validator registry. The JSON Schema checks fields, code values and absolute IRI syntax, including Unicode in record IDs and links. SHACL validates the RDF graph. For a class constraint on a link, include the related node with its RDF type in the supplied graph. Use a typed focus node and the shapes selected by your profile.
 
 ### 3. Use canonical vocabulary codes
 
@@ -61,7 +61,7 @@ The `vocabulary.json` file contains the full list of vocabularies with all codes
 
 ### 4. Issue Verifiable Credentials
 
-The example shows the JSON claims used by the draft `EnrollmentCredential` profile. The claim schema checks structure and allowed fields. A compatible SD-JWT VC issuer signs and delivers the credential. The issuer and verifier handle signature, issuer trust, holder binding and disclosures.
+The example shows the JSON claims used by the draft `EnrollmentCredential` profile. The claim schema checks structure and allowed fields. A compatible SD-JWT VC issuer signs and delivers the credential. The issuer and verifier handle signature, issuer trust, holder binding and disclosures. The manifest identifies the current `vct` and schema and lists the retained legacy contracts. Choose the contract that matches the received `vct` exactly. See the [manifest](/manifest.json).
 
 ```json
 {
@@ -70,7 +70,7 @@ The example shows the JSON claims used by the draft `EnrollmentCredential` profi
   "iat": 1706745600,
   "nbf": 1706745600,
   "exp": 1738435200,
-  "vct": "https://publicschema.org/schemas/credentials/EnrollmentCredential",
+  "vct": "https://publicschema.org/schemas/credentials/0.4.0/EnrollmentCredential",
   "_sd_alg": "sha-256",
   "cnf": {
     "jwk": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." }
@@ -95,7 +95,7 @@ Agree on the fields the verifier needs and the rules for disclosure. Test the di
 
 ## System mapping
 
-The vocabulary download includes versioned value crosswalks. A non-null `maps_to` identifies an unambiguous exact lookup in the external-to-PublicSchema direction. Review candidates, caveats and gaps when it is null. A common standard alone cannot establish compatible code formats or equivalent coverage. See the [mapping guide](/handbook/map-existing-systems/).
+The vocabulary download includes versioned value crosswalks. An automatic `maps_to` requires a reviewed exact match for the stated source version and explicit permission in the external-to-PublicSchema direction. Other rows retain their candidates, caveats and gaps. A common standard alone cannot establish compatible code formats or equivalent coverage. See the [mapping guide](/handbook/map-existing-systems/).
 
 ## Available artifacts
 
@@ -107,7 +107,7 @@ The vocabulary download includes versioned value crosswalks. A non-null `maps_to
 | SHACL Shapes | [`/v/draft/publicschema.shacl.ttl`](/v/draft/publicschema.shacl.ttl) | Validation shapes for all concepts |
 | Vocabulary JSON | [`/vocabulary.json`](/vocabulary.json) | Full vocabulary with all concepts, properties, vocabularies |
 | Concept Schemas | `/{Concept}.schema.json` | JSON Schema per concept, with a domain path where applicable |
-| Credential Schemas | `/schemas/credentials/{Type}.schema.json` | Draft JSON claim schema per credential type |
+| Credential schemas | `/schemas/credentials/{version}/{Type}.schema.json` | Draft JSON claim contracts. The manifest lists the current and legacy identifiers and downloads. |
 | LinkML source | [`/linkml-source.zip`](/linkml-source.zip) | Relative import closure for the draft source model |
 
 ## schema.org interoperability

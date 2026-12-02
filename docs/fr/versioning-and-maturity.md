@@ -30,6 +30,14 @@ Le contexte `/ctx/draft.jsonld` peut changer. Archivez les octets utilisés pour
 
 Dans ce contexte, `alternateName` se développe en `https://publicschema.org/preferred_name`. Pour relire un document qui référençait l’URL du brouillon, configurez le chargeur JSON-LD afin qu’il renvoie le contexte archivé pour cette URL. Le document source et son interprétation d’origine sont ainsi préservés. Vérifiez la disponibilité des fichiers sur le déploiement utilisé.
 
+## Contrats d’affirmations des attestations
+
+Chaque profil déclare sa propre `claim_profile_version` dans `schema/credentials.yaml`. Une révision incompatible reçoit un nouveau `vct` et un nouvel identifiant de schéma JSON.
+
+Les profils actuels 0.4.0 sont des contrats d'affirmations JSON. Leur `vct` est `https://publicschema.org/schemas/credentials/0.4.0/<Type>` et le schéma correspondant est `<vct>.schema.json`. Le [manifeste](/manifest.json) publie les champs `vct`, `schema` et les entrées `legacy`. Choisissez le contrat par la valeur exacte du `vct` reçu. Les anciens identifiants non versionnés et leurs URL `.schema.json` restent disponibles pour interpréter les attestations 0.3.0 antérieures, pas pour de nouvelles émissions.
+
+Les contrats actuels incluent les schémas d'enregistrements PublicSchema dont ils dépendent. Les paquets historiques conservent leurs propres dépendances PublicSchema. Les éventuelles références externes restent inchangées et peuvent nécessiter une résolution séparée. Ne validez pas une ancienne attestation avec les schémas d'enregistrements actuels par simple substitution d'URL.
+
 ## Sources et instantanés
 
 Décompressez `linkml-source.zip` et ouvrez le fichier `publicschema.yaml` à la racine avec LinkML. L’archive conserve les chemins relatifs des modules importés, y compris les modèles externes partiels utilisés pendant la rédaction. L’environnement d’exécution LinkML fournit `linkml:types`. Le vocabulaire RDF publié et les formes de validation des enregistrements couvrent un périmètre plus restreint que le schéma source.

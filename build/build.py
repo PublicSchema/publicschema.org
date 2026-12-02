@@ -29,9 +29,9 @@ TYPE_MAP = {
     "geojson_geometry": {"$ref": "https://geojson.org/schema/Geometry.json"},
 }
 
-URI_REFERENCE = {
+IRI_REFERENCE = {
     "type": "string",
-    "format": "uri",
+    "format": "iri",
     "pattern": r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s]+$",
     "description": "Absolute IRI. Resolving and checking the target is a graph-level operation.",
 }
@@ -136,25 +136,29 @@ def _language_tagged(texts: dict) -> list[dict]:
 
 
 def _resolve_range_includes(
-    prop_type: str, out_concepts: dict[str, dict],
+    prop: dict, out_concepts: dict[str, dict], *, native: bool,
 ) -> str:
-    """Map a property type to a JSON-LD rangeIncludes value."""
-    if prop_type.startswith("concept:"):
-        ref_id = prop_type.split(":", 1)[1]
-        key = _resolve_concept_key(ref_id, out_concepts)
-        if key in out_concepts:
-            return out_concepts[key]["uri"]
-        return ref_id
+    """Map a property to the value kind used in its JSON-LD representation."""
+    prop_type = prop.get("type", "string")
+    if native and prop_type == "geojson_geometry":
+        return "rdf:JSON"
+    ref_id = prop_type.removeprefix("concept:") if prop_type.startswith("concept:") else None
+    if native and prop_type == "uri":
+        ref_id = prop.get("references")
+        if not ref_id:
+            return "http://www.w3.org/2002/07/owl#Thing"
+    if ref_id:
+        target = out_concepts.get(_resolve_concept_key(ref_id, out_concepts))
+        return target["uri"] if target else ref_id
     return RANGE_INCLUDES_MAP.get(prop_type, "xsd:string")
 
 
 def _concept_property_jsonld(
     prop_out: dict, prop_raw: dict, concept_uri: str,
     out_concepts: dict, out_vocabularies: dict,
-    *, informational_alignments: bool = False,
+    *, native: bool = False,
 ) -> dict:
     """Build a property node for inclusion in a concept's @graph array."""
-    prop_type = prop_raw.get("type", "string")
     entry: dict = {
         "@id": prop_out["uri"],
         "@type": "rdf:Property",
@@ -162,7 +166,7 @@ def _concept_property_jsonld(
         "rdfs:comment": _language_tagged(prop_raw.get("definition", {})),
         "ps:maturity": prop_out["maturity"],
         "schema:domainIncludes": {"@id": concept_uri},
-        "schema:rangeIncludes": _resolve_range_includes(prop_type, out_concepts),
+        "schema:rangeIncludes": _resolve_range_includes(prop_raw, out_concepts, native=native),
         "ps:cardinality": prop_out.get("cardinality"),
     }
     if prop_out.get("vocabulary"):
@@ -174,7 +178,7 @@ def _concept_property_jsonld(
         entry["ps:references"] = ref_concept["uri"] if ref_concept else prop_raw["references"]
     if prop_raw.get("immutable_after_status"):
         entry["ps:immutableAfterStatus"] = prop_raw["immutable_after_status"]
-    for predicate, uris in _external_equivalents_triples(prop_raw, informational=informational_alignments).items():
+    for predicate, uris in _external_equivalents_triples(prop_raw, informational=native).items():
         entry[predicate] = uris if len(uris) > 1 else uris[0]
     return entry
 
@@ -183,7 +187,7 @@ def _concept_to_jsonld(
     concept_out: dict, concept_raw: dict, context_url: str,
     out_concepts: dict, out_properties: dict, properties_raw: dict,
     out_vocabularies: dict,
-    *, informational_alignments: bool = False,
+    *, native: bool = False,
 ) -> dict:
     """Build a JSON-LD document for a concept using a @graph array.
 
@@ -214,7 +218,7 @@ def _concept_to_jsonld(
             out_concepts[s]["uri"] if s in out_concepts else s
             for s in subtypes
         ]
-    for predicate, uris in _external_equivalents_triples(concept_raw, informational=informational_alignments).items():
+    for predicate, uris in _external_equivalents_triples(concept_raw, informational=native).items():
         concept_node[predicate] = uris if len(uris) > 1 else uris[0]
     graph = [concept_node]
     props = concept_out.get("properties", [])
@@ -225,7 +229,7 @@ def _concept_to_jsonld(
                     _concept_property_jsonld(
                         out_properties[ref["id"]], properties_raw[ref["id"]],
                         concept_out["uri"], out_concepts, out_vocabularies,
-                        informational_alignments=informational_alignments,
+                        native=native,
                     )
                 )
     return {"@context": context_url, "@graph": graph}
@@ -234,10 +238,9 @@ def _concept_to_jsonld(
 def _property_to_jsonld(
     prop_out: dict, prop_raw: dict, context_url: str,
     out_concepts: dict, out_vocabularies: dict,
-    *, informational_alignments: bool = False,
+    *, native: bool = False,
 ) -> dict:
     """Build a complete JSON-LD document for a standalone property."""
-    prop_type = prop_raw.get("type", "string")
     doc: dict = {
         "@context": context_url,
         "@id": prop_out["uri"],
@@ -245,7 +248,7 @@ def _property_to_jsonld(
         "rdfs:label": _language_tagged(prop_raw.get("label", {})) or _language_tagged({"en": prop_out["id"]}),
         "rdfs:comment": _language_tagged(prop_raw.get("definition", {})),
         "ps:maturity": prop_out["maturity"],
-        "schema:rangeIncludes": _resolve_range_includes(prop_type, out_concepts),
+        "schema:rangeIncludes": _resolve_range_includes(prop_raw, out_concepts, native=native),
         "ps:cardinality": prop_out.get("cardinality"),
     }
     if prop_out.get("vocabulary"):
@@ -257,7 +260,7 @@ def _property_to_jsonld(
         doc["ps:references"] = ref_concept["uri"] if ref_concept else prop_raw["references"]
     if prop_raw.get("immutable_after_status"):
         doc["ps:immutableAfterStatus"] = prop_raw["immutable_after_status"]
-    for predicate, uris in _external_equivalents_triples(prop_raw, informational=informational_alignments).items():
+    for predicate, uris in _external_equivalents_triples(prop_raw, informational=native).items():
         doc[predicate] = uris if len(uris) > 1 else uris[0]
     used_by = prop_out.get("used_by", [])
     if used_by:
@@ -271,7 +274,7 @@ def _property_to_jsonld(
 
 def _vocabulary_to_jsonld(
     vocab_out: dict, vocab_raw: dict, context_url: str,
-    *, informational_alignments: bool = False,
+    *, native: bool = False,
 ) -> dict:
     """Build a complete JSON-LD document for a vocabulary using SKOS."""
     doc: dict = {
@@ -284,7 +287,7 @@ def _vocabulary_to_jsonld(
     }
     if vocab_out.get("domain"):
         doc["ps:domain"] = vocab_out["domain"]
-    for predicate, uris in _external_equivalents_triples(vocab_raw, informational=informational_alignments).items():
+    for predicate, uris in _external_equivalents_triples(vocab_raw, informational=native).items():
         doc[predicate] = uris if len(uris) > 1 else uris[0]
     standard = vocab_raw.get("standard")
     if standard:
@@ -312,7 +315,7 @@ def _vocabulary_to_jsonld(
             }
             if v.get("standard_code"):
                 entry["ps:standardCode"] = v["standard_code"]
-            parent_code = v.get("parent_code") if informational_alignments else None
+            parent_code = v.get("parent_code") if native else None
             if parent_code is None:
                 doc["skos:hasTopConcept"].append(entry)
             else:
@@ -543,13 +546,13 @@ def _property_to_json_schema(
                     for key in [resolved_key, *descendants[resolved_key]]
                 ]
                 inline_shape = options[0] if len(options) == 1 else {"anyOf": options}
-                item_schema = {"oneOf": [inline_shape, dict(URI_REFERENCE)]}
+                item_schema = {"oneOf": [inline_shape, dict(IRI_REFERENCE)]}
         else:
             item_schema = {"type": ["object", "string"]}
     elif prop_type == "any":
         item_schema = {}
     elif prop_type == "uri" and descendants is not None:
-        item_schema = dict(URI_REFERENCE)
+        item_schema = dict(IRI_REFERENCE)
     else:
         item_schema = dict(TYPE_MAP.get(prop_type, {"type": "string"}))
 
@@ -626,7 +629,7 @@ def _add_document_fields(
     allowed_type = {"enum": list(dict.fromkeys(type_terms))}
     patterns = {
         r"^@(?:context)$": {},
-        r"^@id$": dict(URI_REFERENCE),
+        r"^@id$": dict(IRI_REFERENCE),
         r"^(?:@type|type)$": {
             "anyOf": [allowed_type, {"type": "array", "items": {"type": "string"},
                                     "contains": allowed_type}],
@@ -696,9 +699,27 @@ def _apply_credential_claim_profile(
     else:
         claims["anyOf"] = [{"required": [name]} for name in subject_fields]
     envelope["credentialSubject"] = claims
-    envelope["iss"] = {**URI_REFERENCE, "description": "Issuer identifier (DID or URL)"}
+    envelope["iss"] = {**IRI_REFERENCE, "format": "uri", "description": "Issuer identifier (DID or URL)"}
     schema["required"].append("credentialSubject")
     schema["additionalProperties"] = False
+
+
+def _legacy_mapping_candidates(mappings: dict | None) -> dict | None:
+    """Retain reader annotations for review without publishing them as lookups."""
+    if not mappings:
+        return mappings
+    result = {}
+    for system, mapping in mappings.items():
+        candidates = []
+        for row in mapping.get("values", []):
+            candidate = dict(row)
+            candidate.pop("lookup_review", None)
+            candidate["canonical_value"] = row.get("canonical_value", row.get("maps_to"))
+            candidate["maps_to"] = None
+            candidate["direction"] = "unspecified"
+            candidates.append(candidate)
+        result[system] = {**mapping, "values": candidates}
+    return result
 
 
 def _load_bespoke_raw(schema_dir: Path) -> dict:
@@ -768,6 +789,7 @@ def build_vocabulary(
     meta = raws.get("meta") or {}
     base_uri = meta.get("base_uri", "https://publicschema.org/")
 
+    native = raws.get("linkml", False)
     concepts_raw: dict[str, dict] = raws.get("concepts") or {}
     properties_raw: dict[str, dict] = raws.get("properties") or {}
     vocabularies_raw: dict[str, dict] = raws.get("vocabularies") or {}
@@ -824,6 +846,7 @@ def build_vocabulary(
     out_properties = {}
     for prop_id, data in properties_raw.items():
         prop_ns = _compute_property_domain_namespace(prop_id, concepts_raw, properties_raw)
+        system_mappings = data.get("system_mappings")
         out_properties[prop_id] = {
             "id": prop_id,
             "domain": prop_ns,
@@ -842,7 +865,7 @@ def build_vocabulary(
             "used_by": property_domains.get(prop_id, []),
             "schema_org_equivalent": data.get("schema_org_equivalent"),
             "sensitivity": data.get("sensitivity"),
-            "system_mappings": data.get("system_mappings"),
+            "system_mappings": _legacy_mapping_candidates(system_mappings) if native else system_mappings,
             "external_equivalents": data.get("external_equivalents"),
             "convergence": data.get("convergence"),
             "category": data.get("category"),
@@ -861,6 +884,7 @@ def build_vocabulary(
     for vocab_key, data in vocabularies_raw.items():
         vocab_id = data["id"]
         vocab_ns = data.get("domain")
+        system_mappings = data.get("system_mappings")
         # Vocabulary URI/path are /vocab/<domain>/<id> for domain-scoped vocabs
         # and /vocab/<id> for universal. This keeps all vocabularies under a
         # single /vocab/ namespace on the site while preserving the domain
@@ -893,7 +917,7 @@ def build_vocabulary(
             "definition": data.get("definition", {}),
             "standard": data.get("standard"),
             "values": values,
-            "system_mappings": data.get("system_mappings"),
+            "system_mappings": _legacy_mapping_candidates(system_mappings) if native else system_mappings,
             "external_equivalents": data.get("external_equivalents"),
             "same_standard_systems": data.get("same_standard_systems"),
             "external_values": data.get("external_values", False),
@@ -912,8 +936,8 @@ def build_vocabulary(
     #
     # The overlay merges per target_system_id rather than replacing
     # wholesale: reader-side mappings for target systems that have no
-    # authored crosswalk yet are preserved, so partial crosswalk coverage
-    # during the cutover does not silently drop reader entries.
+    # authored crosswalk yet remain visible as candidates. Only reviewed
+    # crosswalks can publish automatic lookups in a native build.
     if crosswalks_dir is not None:
         from build.value_crosswalks import (
             load_crosswalks,
@@ -1210,7 +1234,10 @@ def build_vocabulary(
 
     # Build SD-JWT VC credential schemas
     # credentials_raw was already loaded above for context generation
+    from build.credential_artifacts import CREDENTIAL_DIRECTORY, bundle_claim_schema
+
     credential_schemas = {}
+    schemas_by_uri = {schema["$id"]: schema for schema in concept_schemas.values()}
     for cred_id, cred_data in credentials_raw.items():
         subject_concept_id = cred_data.get("subject_concept")
         subject_key = (
@@ -1249,10 +1276,21 @@ def build_vocabulary(
                 if "$defs" in nested:
                     cred_defs.update(nested["$defs"])
 
+        claim_profile = cred_data.get("claim_fields")
+        credential_directory = CREDENTIAL_DIRECTORY
+        if native:
+            if claim_profile is None:
+                raise ValueError(f"{cred_id}: a published credential requires claim_fields_json")
+            profile_version = cred_data.get("claim_profile_version")
+            if not isinstance(profile_version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", profile_version):
+                raise ValueError(f"{cred_id}: claim_profile_version must be a major.minor.patch version")
+            credential_directory /= profile_version
+        vct = f"{base_uri}{credential_directory.as_posix()}/{cred_id}"
+
         # Build SD-JWT VC schema
         credential_schema: dict = {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "$id": f"{base_uri}schemas/credentials/{cred_id}.schema.json",
+            "$id": f"{vct}.schema.json",
             "title": cred_id,
             "type": "object",
             "required": ["vct", "iss", "iat"],
@@ -1262,7 +1300,7 @@ def build_vocabulary(
         credential_schema["properties"] = {
             "vct": {
                 "type": "string",
-                "const": f"{base_uri}schemas/credentials/{cred_id}",
+                "const": vct,
                 "description": "Verifiable credential type identifier",
             },
             "iss": {
@@ -1298,20 +1336,17 @@ def build_vocabulary(
                 "properties": subject_props,
             },
         }
-        claim_profile = cred_data.get("claim_fields")
         if claim_profile is not None:
             _apply_credential_claim_profile(
                 credential_schema, claim_profile, subject_key, cred_data["included_concepts"],
             )
-        elif raws.get("linkml"):
-            raise ValueError(f"{cred_id}: a published credential requires claim_fields_json")
+            credential_schema = bundle_claim_schema(credential_schema, schemas_by_uri)
         credential_schemas[cred_id] = credential_schema
 
     # Build JSON-LD documents for concepts, properties, and vocabularies.
     # These are written to dist/jsonld/ and served as static files.
     context_url = f"{base_uri}ctx/{version_label}.jsonld"
     jsonld_docs: dict[str, dict] = {}
-    informational_alignments = raws.get("linkml", False)
 
     for concept_id, concept_out in out_concepts.items():
         domain = concept_out.get("domain")
@@ -1321,7 +1356,7 @@ def build_vocabulary(
             concept_out, concepts_raw[concept_id], context_url,
             out_concepts, out_properties, properties_raw,
             out_vocabularies,
-            informational_alignments=informational_alignments,
+            native=native,
         )
 
     for prop_id, prop_out in out_properties.items():
@@ -1330,7 +1365,7 @@ def build_vocabulary(
         jsonld_docs[key] = _property_to_jsonld(
             prop_out, properties_raw[prop_id], context_url,
             out_concepts, out_vocabularies,
-            informational_alignments=informational_alignments,
+            native=native,
         )
 
     for vocab_key, vocab_out in out_vocabularies.items():
@@ -1339,7 +1374,7 @@ def build_vocabulary(
         key = f"vocab/{vocab_key}.jsonld"
         jsonld_docs[key] = _vocabulary_to_jsonld(
             vocab_out, vocabularies_raw[vocab_key], context_url,
-            informational_alignments=informational_alignments,
+            native=native,
         )
 
     # Build categories output for vocabulary.json
@@ -1417,12 +1452,14 @@ def _generated_outputs(manifest: dict, vocabulary: dict) -> dict[str, set[Path]]
     for credential in _object_values(manifest.get("credentials")):
         if not isinstance(credential, dict):
             continue
-        relative = _path_below(
-            credential.get("schema", ""), Path("schemas/credentials"),
-        )
-        if relative is not None:
-            dist_paths.add(Path("schemas/credentials") / relative)
-            public_paths.add(Path("schemas/credentials") / relative)
+        legacy = credential.get("legacy", [])
+        for profile in (credential, *(legacy if isinstance(legacy, list) else [])):
+            if not isinstance(profile, dict):
+                continue
+            relative = _path_below(profile.get("schema", ""), Path("schemas/credentials"))
+            if relative is not None:
+                dist_paths.add(Path("schemas/credentials") / relative)
+                public_paths.add(Path("schemas/credentials") / relative)
 
     for vocab in _object_values(manifest.get("vocabularies")):
         if not isinstance(vocab, dict):
@@ -1557,6 +1594,7 @@ def write_outputs(
     the vocabulary; ``source="bespoke"`` uses the historical RDF renderer.
     """
     from build import linkml_rdf_export
+    from build.credential_artifacts import write_credential_schemas
     from build.export import generate_all_downloads
     from build.linkml_package import write_linkml_source_bundle
     from build.metrics_catalog import write_metrics_catalog
@@ -1638,15 +1676,12 @@ def write_outputs(
         )
 
     # Credential schemas (SD-JWT VC)
-    cred_schemas = result.get("credential_schemas", {})
-    if cred_schemas:
-        creds_dir = schemas_dir / "credentials"
-        creds_dir.mkdir(exist_ok=True)
-        for cred_id, schema in cred_schemas.items():
-            filename = f"{cred_id}.schema.json"
-            (creds_dir / filename).write_text(
-                json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
-            )
+    credential_entries = write_credential_schemas(
+        result.get("credential_schemas", {}),
+        schema_dir / "credential_contracts" if source == "linkml" else None,
+        dist_dir,
+        result["meta"].get("base_uri", "https://publicschema.org/"),
+    )
 
     # Per-concept/property/vocabulary JSON-LD documents
     jsonld_docs = result.get("jsonld_docs", {})
@@ -1713,7 +1748,7 @@ def write_outputs(
         },
         "concepts": {},
         "vocabularies": {},
-        "credentials": {},
+        "credentials": credential_entries,
     }
     if source == "linkml":
         manifest["artifacts"]["linkml_source"] = "/linkml-source.zip"
@@ -1734,11 +1769,6 @@ def write_outputs(
     for vocab_id, _vocab in result["vocabularies"].items():
         manifest["vocabularies"][vocab_id] = {
             "jsonld": f"/vocab/{vocab_id}.jsonld",
-        }
-
-    for cred_id in result.get("credential_schemas", {}):
-        manifest["credentials"][cred_id] = {
-            "schema": f"/schemas/credentials/{cred_id}.schema.json",
         }
 
     (dist_dir / "manifest.json").write_text(

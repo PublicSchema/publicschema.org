@@ -30,6 +30,10 @@ Cada esquema exige `vct`, `iss`, `iat` y `credentialSubject`. El identificador d
 
 Los campos visibles obligatorios que siguen son requisitos del esquema, no una política completa de privacidad. Las afirmaciones opcionales pueden omitirse o divulgarse según una política acordada. Que un campo sea opcional no hace interoperable cualquier modo de ocultarlo.
 
+Los perfiles actuales 0.4.0 son contratos de afirmaciones JSON. Su `vct` es `https://publicschema.org/schemas/credentials/0.4.0/<Type>` y el esquema correspondiente es `<vct>.schema.json`. El [manifiesto](/manifest.json) publica los campos `vct`, `schema` y las entradas `legacy`. Elija el contrato por el valor exacto del `vct` recibido. Los identificadores antiguos sin versión y sus URL `.schema.json` se conservan para interpretar credenciales 0.3.0 anteriores, no para nuevas emisiones.
+
+Los contratos actuales incluyen los esquemas de registros PublicSchema de los que dependen. Los paquetes históricos conservan sus propias dependencias PublicSchema. Las posibles referencias externas permanecen sin cambios y pueden necesitar resolución por separado. No valide una credencial antigua con los esquemas de registros actuales mediante una simple sustitución de URL.
+
 ### IdentityCredential
 
 Afirmaciones Person permitidas:
@@ -166,7 +170,7 @@ Este boceto EnrollmentCredential mantiene visible el estado exigido por el esque
   "iat": 1706745600,
   "nbf": 1706745600,
   "exp": 1738435200,
-  "vct": "https://publicschema.org/schemas/credentials/EnrollmentCredential",
+  "vct": "https://publicschema.org/schemas/credentials/0.4.0/EnrollmentCredential",
   "_sd_alg": "sha-256",
   "cnf": {
     "jwk": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." }

@@ -1,11 +1,13 @@
 """Regression checks for the authored and published mapping contracts."""
 
+import json
 from collections import defaultdict
 from pathlib import Path
 
 import pytest
 import yaml
 
+from build.build import build_vocabulary
 from build.linkml_reader import _convert_enum_to_vocabulary
 from build.system_matchings import build_system_matchings
 from build.validate_crosswalks import validate_all
@@ -164,3 +166,85 @@ def test_validator_detects_wrong_target_version_code_and_quality_offline(
     (tmp_path / "payment-status--fhir_r4.yaml").write_text(yaml.safe_dump(doc))
 
     assert diagnostic in "\n".join(validate_all(tmp_path))
+
+
+@pytest.mark.parametrize(
+    ("vocabulary", "system", "codes"),
+    [
+        ("pregnancy-status", "dhs", {"0"}),
+        ("voucher-status", "govstack_payments", {"01", "02", "03", "04", "05", "06"}),
+        ("sp/enrollment-status", "dhis2", {"COMPLETED", "CANCELLED"}),
+    ],
+)
+def test_qualified_rows_stay_out_of_the_direct_lookup(built_vocabulary, vocabulary, system, codes):
+    mapping = built_vocabulary["vocabularies"][vocabulary]["system_mappings"][system]
+    rows = [row for row in mapping["values"] if row["code"] in codes]
+    assert {row["code"] for row in rows} == codes
+    assert {row["code"]: row["maps_to"] for row in rows} == dict.fromkeys(codes)
+    assert all(row["quality"] != "exact" and row["note"] for row in rows)
+    assert all(row["canonical_value"] is not None for row in rows)
+
+
+def test_every_published_direct_lookup_has_a_version_bound_review(built_vocabulary):
+    reviewed = set()
+    for group in ("vocabularies", "properties"):
+        for term, data in built_vocabulary[group].items():
+            for system, table in (data["system_mappings"] or {}).items():
+                for row in table["values"]:
+                    if row["maps_to"] is None:
+                        continue
+                    location = (term, system, row["code"])
+                    review = row.get("lookup_review")
+                    assert review is not None, location
+                    assert review["evidence_uri"].startswith("https://"), location
+                    assert review["version"] == table["standard"]["version"], location
+                    assert review["rationale"].strip(), location
+                    assert row["direction"] in {"external_to_publicschema", "bidirectional"}, (
+                        location
+                    )
+                    reviewed.add(location)
+    assert ("gender-type", "fhir_r4", "female") in reviewed
+    assert ("gender-type", "fhir_r4", "male") in reviewed
+
+
+def test_legacy_linkml_annotations_remain_candidates(tmp_path):
+    annotations = {
+        "system_mappings_json": json.dumps(
+            {
+                "legacy": {"values": [{"code": "X", "maps_to": "example"}]},
+            }
+        ),
+    }
+    source = {
+        "id": "https://pilot.example/schema",
+        "name": "pilot",
+        "default_prefix": "pilot",
+        "prefixes": {"pilot": "https://pilot.example/", "linkml": "https://w3id.org/linkml/"},
+        "imports": ["linkml:types"],
+        "classes": {"Example": {"slots": ["classification"]}},
+        "slots": {"classification": {"range": "Classification", "annotations": annotations}},
+        "enums": {
+            "Classification": {"permissible_values": {"example": {}}, "annotations": annotations}
+        },
+    }
+    (tmp_path / "publicschema.yaml").write_text(yaml.safe_dump(source))
+    built = build_vocabulary(tmp_path)
+    for group in ("vocabularies", "properties"):
+        [row] = built[group]["classification"]["system_mappings"]["legacy"]["values"]
+        assert row["canonical_value"] == "example"
+        assert row["maps_to"] is None
+
+
+def test_offline_validator_rejects_review_carried_over_from_a_previous_version(tmp_path):
+    doc = yaml.safe_load((CROSSWALKS / "gender-type--fhir_r4.yaml").read_text())
+    doc["pairs"][0].update(
+        direction="external_to_publicschema",
+        lookup_review={
+            "version": "4.0.0",
+            "evidence_uri": "https://hl7.org/fhir/R4/codesystem-administrative-gender.json",
+            "rationale": "An approval from a previous release.",
+        },
+    )
+    (tmp_path / "gender-type--fhir_r4.yaml").write_text(yaml.safe_dump(doc))
+
+    assert "lookup_review.version must match standard.version" in "\n".join(validate_all(tmp_path))

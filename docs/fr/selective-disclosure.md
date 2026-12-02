@@ -30,6 +30,10 @@ Chaque schéma exige `vct`, `iss`, `iat` et `credentialSubject`. L'identifiant d
 
 Les champs visibles obligatoires ci-dessous sont des contraintes de schéma, pas une politique complète de confidentialité. Les affirmations facultatives peuvent être omises ou divulguées selon une politique convenue. Leur caractère facultatif ne garantit pas l'interopérabilité de tout mode de masquage.
 
+Les profils actuels 0.4.0 sont des contrats d'affirmations JSON. Leur `vct` est `https://publicschema.org/schemas/credentials/0.4.0/<Type>` et le schéma correspondant est `<vct>.schema.json`. Le [manifeste](/manifest.json) publie les champs `vct`, `schema` et les entrées `legacy`. Choisissez le contrat par la valeur exacte du `vct` reçu. Les anciens identifiants non versionnés et leurs URL `.schema.json` restent disponibles pour interpréter les attestations 0.3.0 antérieures, pas pour de nouvelles émissions.
+
+Les contrats actuels incluent les schémas d'enregistrements PublicSchema dont ils dépendent. Les paquets historiques conservent leurs propres dépendances PublicSchema. Les éventuelles références externes restent inchangées et peuvent nécessiter une résolution séparée. Ne validez pas une ancienne attestation avec les schémas d'enregistrements actuels par simple substitution d'URL.
+
 ### IdentityCredential
 
 Affirmations Person autorisées :
@@ -166,7 +170,7 @@ Cette esquisse EnrollmentCredential laisse visible le statut exigé par le sché
   "iat": 1706745600,
   "nbf": 1706745600,
   "exp": 1738435200,
-  "vct": "https://publicschema.org/schemas/credentials/EnrollmentCredential",
+  "vct": "https://publicschema.org/schemas/credentials/0.4.0/EnrollmentCredential",
   "_sd_alg": "sha-256",
   "cnf": {
     "jwk": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." }

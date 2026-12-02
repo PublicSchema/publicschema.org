@@ -30,6 +30,14 @@ El contexto de borrador en `/ctx/draft.jsonld` puede cambiar. Archive los bytes 
 
 En ese contexto, `alternateName` se expande a `https://publicschema.org/preferred_name`. Para volver a interpretar un documento original que hacía referencia a la URL del borrador, configure el cargador de documentos JSON-LD para que devuelva el contexto archivado al solicitar esa URL. Así se conservan el documento original y su interpretación. Compruebe la disponibilidad de los archivos en el despliegue que utilice.
 
+## Contratos de afirmaciones de credenciales
+
+Cada perfil declara su propia `claim_profile_version` en `schema/credentials.yaml`. Una revisión incompatible recibe un nuevo `vct` y un nuevo identificador de esquema JSON.
+
+Los perfiles actuales 0.4.0 son contratos de afirmaciones JSON. Su `vct` es `https://publicschema.org/schemas/credentials/0.4.0/<Type>` y el esquema correspondiente es `<vct>.schema.json`. El [manifiesto](/manifest.json) publica los campos `vct`, `schema` y las entradas `legacy`. Elija el contrato por el valor exacto del `vct` recibido. Los identificadores antiguos sin versión y sus URL `.schema.json` se conservan para interpretar credenciales 0.3.0 anteriores, no para nuevas emisiones.
+
+Los contratos actuales incluyen los esquemas de registros PublicSchema de los que dependen. Los paquetes históricos conservan sus propias dependencias PublicSchema. Las posibles referencias externas permanecen sin cambios y pueden necesitar resolución por separado. No valide una credencial antigua con los esquemas de registros actuales mediante una simple sustitución de URL.
+
 ## Fuentes e instantáneas de versiones
 
 Descomprima `linkml-source.zip` y abra el archivo `publicschema.yaml` de su raíz con LinkML. El paquete conserva las rutas relativas de los módulos importados, incluidos los modelos externos parciales utilizados en la elaboración del esquema. El entorno de ejecución de LinkML proporciona `linkml:types`. El vocabulario RDF publicado y las formas de validación de registros tienen un alcance más limitado que el esquema fuente.

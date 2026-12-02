@@ -11,10 +11,20 @@ pairs:
 - source_value: male
   target_value: male
   quality: exact
+  direction: external_to_publicschema
+  lookup_review:
+    version: "4.0.1"
+    evidence_uri: https://hl7.org/fhir/R4/codesystem-administrative-gender.json
+    rationale: The FHIR R4 code records male administrative gender, matching the PublicSchema administrative record code.
   target_label: Male
 - source_value: female
   target_value: female
   quality: exact
+  direction: external_to_publicschema
+  lookup_review:
+    version: "4.0.1"
+    evidence_uri: https://hl7.org/fhir/R4/codesystem-administrative-gender.json
+    rationale: The FHIR R4 code records female administrative gender, matching the PublicSchema administrative record code.
   target_label: Female
 - source_value: other
   target_value: other

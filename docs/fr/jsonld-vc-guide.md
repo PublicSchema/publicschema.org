@@ -8,7 +8,7 @@ Cette voie d'intégration s'appuie sur les artefacts PublicSchema suivants :
 
 - **Contexte JSON-LD** : fait correspondre les noms de propriétés à des URI stables avec des informations de type
 - **Schémas JSON** : schémas de validation par concept et par type d'attestation
-- **Types d'attestation** : schémas SD-JWT VC pour IdentityCredential, EnrollmentCredential, PaymentCredential
+- **Types d'attestation** : contrats d’affirmations JSON pour IdentityCredential, EnrollmentCredential, PaymentCredential
 
 Pour la liste complète des artefacts disponibles, consultez [Artefacts disponibles](#artefacts-disponibles) ci-dessous.
 
@@ -29,6 +29,8 @@ Ajoutez le contexte PublicSchema à vos documents JSON-LD :
 ```
 
 Cela rend vos données lisibles par machine. Tout système qui comprend le contexte PublicSchema peut les traiter.
+
+Les `@id` des enregistrements et les références aux ressources liées utilisent des IRI absolus, y compris des caractères Unicode, par exemple `https://example.org/personnes/أمينة`. Un identifiant relatif ou un libellé n'est pas un substitut à cette identité.
 
 ### 2. Valider vos données
 
@@ -63,6 +65,10 @@ Le fichier `vocabulary.json` contient la liste complète des vocabulaires avec t
 
 L'exemple montre les affirmations JSON du profil provisoire `EnrollmentCredential`. Le schéma vérifie leur structure et les champs autorisés. Un émetteur SD-JWT VC compatible signe et transmet l'attestation. L'émetteur et le vérificateur traitent la signature, la confiance dans l'émetteur, la liaison au détenteur et les divulgations.
 
+Les profils actuels 0.4.0 sont des contrats d'affirmations JSON. Leur `vct` est `https://publicschema.org/schemas/credentials/0.4.0/<Type>` et le schéma correspondant est `<vct>.schema.json`. Le [manifeste](/manifest.json) publie les champs `vct`, `schema` et les entrées `legacy`. Choisissez le contrat par la valeur exacte du `vct` reçu. Les anciens identifiants non versionnés et leurs URL `.schema.json` restent disponibles pour interpréter les attestations 0.3.0 antérieures, pas pour de nouvelles émissions.
+
+Les contrats actuels incluent les schémas d'enregistrements PublicSchema dont ils dépendent. Les paquets historiques conservent leurs propres dépendances PublicSchema. Les éventuelles références externes restent inchangées et peuvent nécessiter une résolution séparée. Ne validez pas une ancienne attestation avec les schémas d'enregistrements actuels par simple substitution d'URL.
+
 ```json
 {
   "iss": "did:web:your-system.example.gov",
@@ -70,7 +76,7 @@ L'exemple montre les affirmations JSON du profil provisoire `EnrollmentCredentia
   "iat": 1706745600,
   "nbf": 1706745600,
   "exp": 1738435200,
-  "vct": "https://publicschema.org/schemas/credentials/EnrollmentCredential",
+  "vct": "https://publicschema.org/schemas/credentials/0.4.0/EnrollmentCredential",
   "_sd_alg": "sha-256",
   "cnf": {
     "jwk": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." }
@@ -97,7 +103,7 @@ Convenez des champs nécessaires au vérificateur et des règles de divulgation.
 
 ## Correspondance de systèmes
 
-Le téléchargement du vocabulaire comprend des tables de correspondance de valeurs versionnées. Une valeur `maps_to` non nulle désigne une correspondance exacte et non ambiguë dans le sens système externe vers PublicSchema. Lorsqu'elle est nulle, examinez les candidats, les réserves et les lacunes. Un standard commun ne suffit pas à établir la compatibilité des formats de codes ou l'équivalence de leur couverture. Consultez le [guide de correspondance](/handbook/map-existing-systems/).
+Le téléchargement du vocabulaire comprend des tables de correspondance de valeurs versionnées. Une valeur `maps_to` automatique exige une correspondance exacte et non ambiguë, une revue affirmative de chaque paire liée à la version de la source et une direction d'import explicite du système externe vers PublicSchema. Sans ces éléments, examinez les candidats, les réserves et les lacunes au lieu d'appliquer une conversion automatique. Un standard commun ne suffit pas à établir la compatibilité des formats de codes ou l'équivalence de leur couverture. Consultez le [guide de correspondance](/handbook/map-existing-systems/).
 
 ## Artefacts disponibles
 
@@ -109,7 +115,8 @@ Le téléchargement du vocabulaire comprend des tables de correspondance de vale
 | Formes SHACL | [`/v/draft/publicschema.shacl.ttl`](/v/draft/publicschema.shacl.ttl) | Formes de validation pour tous les concepts |
 | Vocabulaire JSON | [`/vocabulary.json`](/vocabulary.json) | Vocabulaire complet avec tous les concepts, propriétés, vocabulaires |
 | Schémas de concepts | `/{Concept}.schema.json` | Schéma JSON par concept, avec un chemin de domaine si nécessaire |
-| Schémas d'attestations | `/schemas/credentials/{Type}.schema.json` | Schéma provisoire des affirmations JSON par type d'attestation |
+| Contrats d'attestations actuels | `/schemas/credentials/0.4.0/{Type}.schema.json` | Contrat provisoire des affirmations JSON, sélectionné par le `vct` exact |
+| Contrats historiques 0.3.0 | `/schemas/credentials/{Type}.schema.json` | Interprétation des attestations antérieures, pas nouvelle émission |
 | Source LinkML | [`/linkml-source.zip`](/linkml-source.zip) | Modèle provisoire et fermeture de ses imports relatifs |
 
 ## Interopérabilité avec schema.org

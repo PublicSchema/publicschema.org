@@ -6,24 +6,21 @@ PublicSchema defines what data means. It does not define how data moves. The sam
 
 ![PublicSchema sits between your internal model and any transport](/images/integration-layer.svg)
 
-Your system maps its fields and codes to PublicSchema once. From there, the same canonical representation flows through any channel.
-
-The examples below use the same enrollment record in each pattern.
+The examples follow one enrollment across several channels. Each exchange uses shared terms and defines its own payload and validation rules.
 
 ## REST APIs
 
 Expose PublicSchema property names and vocabulary codes in your API surface. Consumers get a predictable contract without knowing your internal schema.
 
-```json
-GET /api/enrollments/4421
+Example response to `GET /api/enrollments/4421`.
 
+```json
 {
   "type": "Enrollment",
-  "given_name": "Amina",
-  "family_name": "Diallo",
+  "beneficiary": "https://example.org/persons/4421",
   "enrollment_status": "active",
   "enrollment_date": "2025-01-15",
-  "program_ref": "cash-transfer-2025"
+  "program_ref": "https://example.org/programs/cash-transfer-2025"
 }
 ```
 
@@ -39,11 +36,10 @@ Publish domain events with PublicSchema-shaped payloads. Subscribers from differ
   "timestamp": "2025-01-15T10:30:00Z",
   "data": {
     "type": "Enrollment",
-    "given_name": "Amina",
-    "family_name": "Diallo",
+    "beneficiary": "https://example.org/persons/4421",
     "enrollment_status": "active",
     "enrollment_date": "2025-01-15",
-    "program_ref": "cash-transfer-2025"
+    "program_ref": "https://example.org/programs/cash-transfer-2025"
   }
 }
 ```
@@ -52,11 +48,14 @@ The event envelope (type, timestamp, routing metadata) is yours. The payload ins
 
 ## Verifiable Credentials
 
-Issue SD-JWT VCs using PublicSchema credential types. The holder controls which claims to disclose at each presentation.
+The draft `EnrollmentCredential` claim profile requires a visible status. A compatible SD-JWT VC issuer and verifier apply the agreed disclosure policy to the optional claims. The timestamps and digests in this claim example are synthetic.
 
 ```json
 {
-  "vct": "https://publicschema.org/schemas/credentials/EnrollmentCredential",
+  "iss": "did:web:registry.example.gov",
+  "iat": 1736899200,
+  "vct": "https://publicschema.org/schemas/credentials/0.4.0/EnrollmentCredential",
+  "_sd_alg": "sha-256",
   "credentialSubject": {
     "type": "Person",
     "_sd": ["...hash(given_name)...", "...hash(family_name)..."],
@@ -70,7 +69,7 @@ Issue SD-JWT VCs using PublicSchema credential types. The holder controls which 
 }
 ```
 
-The same properties appear in both the API response and the credential. The difference is the trust model (cryptographic signatures, selective disclosure), not the vocabulary.
+The native record links to the beneficiary by IRI. The credential claim profile uses a `Person` subject with a nested enrollment. Select the current or historical claim contract by its exact `vct` in the [artifact manifest](/manifest.json). Verify the credential and disclosures with a compatible verifier under the exchange's trust policy.
 
 See [Selective Disclosure](/docs/selective-disclosure/) for credential type definitions and disclosure rules.
 
@@ -79,8 +78,8 @@ See [Selective Disclosure](/docs/selective-disclosure/) for credential type defi
 Export data as CSV or JSON files using PublicSchema property names as column headers. Any system with a PublicSchema mapping can import the file without custom parsing.
 
 ```csv
-given_name,family_name,enrollment_status,enrollment_date,program_ref
-Amina,Diallo,active,2025-01-15,cash-transfer-2025
+beneficiary,enrollment_status,enrollment_date,program_ref
+https://example.org/persons/4421,active,2025-01-15,https://example.org/programs/cash-transfer-2025
 ```
 
 No API, no infrastructure. A mapping table and a well-named CSV.

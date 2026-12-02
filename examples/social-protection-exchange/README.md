@@ -55,3 +55,46 @@ URI without collecting a national identifier.
 [Migration guidance](../../docs/native-model-migration.md) explains the retained
 exact-day predicates, reduced-precision date fields and removed Enrollment to Event
 inference. The catalogue's lexical date pattern does not establish calendar validity.
+
+## Example input boundary
+
+This named profile accepts a JSON array of separate, identified records. Use one
+compact `@type` from the supported example types: `Person`, `Household`, `Program`,
+`EligibilityDecision`, `Enrollment`, `EnrollmentStatusAssertion`,
+`FunctioningProfile`, `IdentifierAssignment`, `Organization`, `PublicOrganization`,
+`SoftwareAgent`, `Instrument`, `EvidenceAssertion` or `GroupMembership`.
+Full type IRIs, type arrays and additional record kinds need a different profile or
+an explicit conversion before validation.
+
+Use native field names and the same PublicSchema context used for the structural
+checks. Records may omit `@context` or name
+`https://publicschema.org/ctx/draft.jsonld` explicitly. Local context objects,
+alias definitions and other JSON-LD document keywords are outside this example's
+input boundary. The local validator does not fetch a context. A caller must supply
+the matching generated context to its RDF processor.
+
+Entity links contain only a URI string, `{"@id": "..."}`, or
+`{"@id": "...", "@type": "Person"}` with the target's matching compact type.
+Do not include descriptive fields in a reference, even if that field would be
+allowed on a separate record. The reference's object identity can otherwise merge
+those statements onto the target during JSON-LD expansion. Put descriptions in
+separate top-level records so every Person passes the minimum-field check. This
+boundary also applies to optional links and nested links that have no additional
+journey-specific rule.
+
+Two anonymous inline structures remain available:
+
+- `assigned_identifier` carries an Identifier's value, scheme ID, scheme name and
+  identifier type, with optional `@type: Identifier`. It has no `@id`. The local
+  assignment check still requires value and scheme ID.
+- `evidence_assertions` may contain an anonymous EvidenceAssertion with
+  `assertion_uri`, `evidence_source`, `evidence_role`, `assertion_authority` and
+  `recorded_at`, with optional `@type: EvidenceAssertion`. Nested entity links,
+  including its authority, still use identity-only references. Identified evidence
+  is a separate top-level record linked by reference.
+
+The validator rejects rich references instead of silently discarding their fields.
+The native JSON Schemas and SHACL remain reusable and may accept those broader
+representations. This is a local exchange rule, not a universal export or privacy
+restriction. It does not replace structural validation, authorization or the
+receiver's disclosure policy.

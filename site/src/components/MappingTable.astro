@@ -70,6 +70,12 @@ const seenCodes = new Set<string | number>();
             {row.note && <div>{row.note}</div>}
             {row.condition && <div>{row.condition}</div>}
             {row.migration_note && <div>{row.migration_note}</div>}
+            {row.maps_to !== null && row.lookup_review && (
+              <div>
+                {row.lookup_review.rationale}{' '}
+                <a href={row.lookup_review.evidence_uri}>{t('mapping.upstream_source')}</a>
+              </div>
+            )}
           </td>
         </tr>
       );

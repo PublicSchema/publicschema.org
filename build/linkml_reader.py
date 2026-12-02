@@ -755,6 +755,7 @@ def _convert_credential_class(
         if not isinstance(fields, dict):
             raise ValueError(f"{cls_name}: claim_fields_json must be a JSON object")
         entry["claim_fields"] = fields
+        entry["claim_profile_version"] = _scalar_annotation(annotations.get("claim_profile_version"))
     return cls_name, entry
 
 

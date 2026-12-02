@@ -45,6 +45,17 @@
           "target_value": { "type": ["string", "integer", "null"], "minLength": 1 },
           "quality": { "enum": ["exact", "close", "broad", "narrow", "related", "unmapped"] },
           "direction": { "enum": ["external_to_publicschema", "publicschema_to_external", "bidirectional"] },
+          "lookup_review": {
+            "description": "Affirmative review of an exact conversion from the external code to PublicSchema.",
+            "type": "object",
+            "required": ["version", "evidence_uri", "rationale"],
+            "properties": {
+              "version": { "type": "string", "minLength": 1 },
+              "evidence_uri": { "type": "string", "format": "uri", "pattern": "^https://" },
+              "rationale": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          },
           "target_label": { "type": "string", "minLength": 1 },
           "note": { "type": "string", "minLength": 1 },
           "migration_note": { "type": "string", "minLength": 1 },

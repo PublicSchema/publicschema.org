@@ -9,8 +9,14 @@ target_value_set:
 pairs:
 - source_value: not_pregnant
   target_value: '0'
-  quality: exact
+  quality: broad
   target_label: No or unsure
+  note: DHS combines a negative answer and uncertainty in one code. A negative status requires a separate recorded answer.
+- source_value: unknown
+  target_value: '0'
+  quality: broad
+  target_label: No or unsure
+  note: The shared code can represent uncertainty. Use the original answer or preserve the ambiguity.
 - source_value: pregnant
   target_value: '1'
   quality: exact
@@ -18,9 +24,7 @@ pairs:
 - source_value: postpartum
   target_value: null
   quality: unmapped
-- source_value: unknown
-  target_value: null
-  quality: unmapped
+  unmapped_reason: V213 records pregnancy status at interview. It does not identify the postpartum period.
 standard:
   source_id: dhs
   uri: https://dhsprogram.com/publications/publication-dhsg4-dhs-questionnaires-and-manuals.cfm
@@ -32,4 +36,7 @@ standard:
   redistribution: "restricted; users must register and agree to DHS Program terms of use; micro-level data must not be redistributed or shared without written consent of The DHS Program"
   retrieved_at: '2026-05-12'
   source_sha256: f978284a94d28d2b5054c1300a5ffd3f68c71308ad107b4a9f961bf6c701294e
-notes: DHS Recode 7 v213 defines only two substantive codes (0=No or unsure, 1=Yes); uncertainty is folded into code 0 rather than carried as a separate value. The male recode variable mv213 (partner pregnancy) has an additional code 8 'Don't know' but that value is not present on v213 itself. Postpartum status is not captured as a DHS variable; it is inferred from birth dates.
+notes: >-
+  DHS-7 variable V213 records pregnancy status at the time of interview. Code 0 collapses negative
+  and uncertain answers. Preserve the original answer when available. The separate partner-pregnancy
+  variable MV213 has a distinct unsure code. V213 does not record postpartum status.

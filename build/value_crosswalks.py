@@ -29,9 +29,10 @@ still applies to every other field.
 from __future__ import annotations
 
 import sys
-from collections import defaultdict
+from collections import Counter
 from pathlib import Path
 from typing import Any, NamedTuple
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -157,7 +158,8 @@ def synthesize_system_mappings(
 ) -> dict[str, dict[str, Any]] | None:
     """Project authored crosswalks into the public ``system_mappings`` shape.
 
-    The legacy code lookup is preserved for unambiguous exact matches.
+    The direct lookup requires an unambiguous exact pair with an explicit
+    import direction and a review tied to the version in its evidence.
     Review candidates retain their authored association without entering
     that lookup. A source with no authored crosswalk returns ``None``.
     """
@@ -171,21 +173,58 @@ def synthesize_system_mappings(
     return out
 
 
+def _valid_evidence_uri(uri: Any) -> bool:
+    if not isinstance(uri, str) or any(char.isspace() for char in uri):
+        return False
+    try:
+        parsed = urlsplit(uri)
+        return parsed.scheme == "https" and bool(parsed.hostname) and parsed.username is None
+    except ValueError:
+        return False
+
+
+def lookup_review_errors(pairs: list[dict], version: str | None) -> dict[int, str]:
+    """Explain why any proposed automatic lookup cannot be published."""
+    source_uses = Counter(pair["source_value"] for pair in pairs)
+    target_uses = Counter(pair["target_value"] for pair in pairs)
+
+    errors = {}
+    for index, pair in enumerate(pairs):
+        if "lookup_review" not in pair:
+            continue
+        review = pair["lookup_review"]
+        source, target = pair["source_value"], pair["target_value"]
+        direction = pair.get("direction")
+        if not isinstance(review, dict):
+            errors[index] = "lookup_review requires an evidence record"
+        elif not version or review.get("version") != version:
+            errors[index] = "lookup_review.version must match standard.version"
+        elif not _valid_evidence_uri(review.get("evidence_uri")):
+            errors[index] = "lookup_review requires an HTTPS evidence_uri"
+        elif not isinstance(review.get("rationale"), str) or not review["rationale"].strip() or _has_todo(review):
+            errors[index] = "lookup_review requires a completed rationale"
+        elif source is None or target is None or pair["quality"] != "exact":
+            errors[index] = "lookup_review requires an exact pair with both codes"
+        elif direction not in {"external_to_publicschema", "bidirectional"}:
+            errors[index] = "lookup_review requires an explicit import direction"
+        elif any(pair.get(field) for field in ("note", "migration_note", "condition", "unmapped_reason")):
+            errors[index] = "lookup_review requires a pair without qualifications"
+        elif target_uses[target] != 1 or (
+            direction == "bidirectional" and source_uses[source] != 1
+        ):
+            errors[index] = "lookup_review requires unambiguous codes in its authored direction"
+    return errors
+
+
 def _doc_to_system_mapping(doc: dict[str, Any]) -> dict[str, Any]:
     source_set = doc["source_value_set"]
     target_set = doc["target_value_set"]
     pairs = doc["pairs"]
-    source_codes = defaultdict(set)
-    target_codes = defaultdict(set)
-    for pair in pairs:
-        source_code, target_code = pair["source_value"], pair["target_value"]
-        if source_code is not None and target_code is not None:
-            source_codes[target_code].add(source_code)
-            target_codes[source_code].add(target_code)
+    blocked = lookup_review_errors(pairs, doc["standard"].get("version"))
 
     values: list[dict[str, Any]] = []
     unmapped_source_values: list[dict[str, Any]] = []
-    for pair in pairs:
+    for index, pair in enumerate(pairs):
         source_code, target_code = pair["source_value"], pair["target_value"]
         details = {
             key: value
@@ -196,32 +235,14 @@ def _doc_to_system_mapping(doc: dict[str, Any]) -> dict[str, Any]:
             unmapped_source_values.append({"canonical_value": source_code, **details})
             continue
 
-        unique_source = len(source_codes[target_code]) == 1
-        unique_target = len(target_codes[source_code]) == 1
-        direct = pair["quality"] == "exact" and not any(
-            pair.get(field) for field in ("note", "migration_note", "condition")
-        )
-        direction = pair.get("direction")
-        if direction is None:
-            if direct and unique_source and unique_target:
-                direction = "bidirectional"
-            elif direct and unique_source:
-                direction = "external_to_publicschema"
-            elif direct and unique_target:
-                direction = "publicschema_to_external"
-            else:
-                direction = "unspecified"
-
-        maps_to = None
-        if direct and unique_source and direction in {"bidirectional", "external_to_publicschema"}:
-            maps_to = source_code
+        maps_to = source_code if "lookup_review" in pair and index not in blocked else None
         values.append({
             **details,
             "code": target_code,
             "label": pair.get("target_label") or str(target_code),
             "canonical_value": source_code,
             "maps_to": maps_to,
-            "direction": direction,
+            "direction": pair.get("direction") or "unspecified",
         })
 
     mapping: dict[str, Any] = {

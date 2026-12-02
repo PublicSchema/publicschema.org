@@ -9,28 +9,34 @@ target_value_set:
 pairs:
 - source_value: created
   target_value: '01'
-  quality: exact
-  target_label: Pre-Activated
+  quality: related
+  target_label: Pre-Activated (unconfirmed)
+  note: Candidate only. Confirm the VoucherStatus response code with the deployment's versioned code table.
 - source_value: issued
   target_value: '02'
-  quality: exact
-  target_label: Activated
+  quality: related
+  target_label: Activated (unconfirmed)
+  note: Candidate only. Confirm the VoucherStatus response code with the deployment's versioned code table.
 - source_value: redeemed
   target_value: '03'
-  quality: exact
-  target_label: Redeemed
+  quality: related
+  target_label: Redeemed (unconfirmed)
+  note: Candidate only. Confirm the VoucherStatus response code with the deployment's versioned code table.
 - source_value: cancelled
   target_value: '04'
-  quality: exact
-  target_label: Cancelled
+  quality: related
+  target_label: Cancelled (unconfirmed)
+  note: Candidate only. Confirm the VoucherStatus response code with the deployment's versioned code table.
 - source_value: suspended
   target_value: '05'
-  quality: exact
-  target_label: Suspended
+  quality: related
+  target_label: Suspended (unconfirmed)
+  note: Candidate only. Confirm the VoucherStatus response code with the deployment's versioned code table.
 - source_value: expired
   target_value: '06'
-  quality: exact
-  target_label: Expired
+  quality: related
+  target_label: Expired (unconfirmed)
+  note: Candidate only. Confirm the VoucherStatus response code with the deployment's versioned code table.
 - source_value: null
   target_value: '9'
   quality: unmapped
@@ -41,7 +47,7 @@ pairs:
   quality: unmapped
 standard:
   source_id: govstack_payments
-  uri: https://payments.govstack.global/
+  uri: https://github.com/GovStackWorkingGroup/bb-payments/blob/d9bfef6f5ecf8f88ea308284836530c03bb8f855/spec/.gitbook/assets/VoucherStatus.yml
   custodian: GovStack Initiative (ITU, GIZ, Germany/BMZ, Estonia, DIAL)
   license: Apache-2.0
   license_uri: https://www.apache.org/licenses/LICENSE-2.0
@@ -58,9 +64,6 @@ standard:
     attribution notices from the original; modified files must carry prominent
     change notices; no trademark rights granted.
   retrieved_at: "2026-05-12"
-  artifact_kind: none
-  artifact_notes: >-
-    Spec is a GitBook site (payments.govstack.global) with no single canonical
-    downloadable artifact; bb-payments repo has no versioned release tags.
-    Latest main commit at retrieval: d9bfef6f5ecf8f88ea308284836530c03bb8f855.
-notes: The GovStack bb-payments OpenAPI spec (VoucherStatus.yml) describes status as an integer from 01 to 06 plus 9 for error, but does not publish a code-to-label table. The labels above for 01 and 02 follow state-machine convention; the labels for 03-06 are inferred. The rendered GovStack specification narrative also mentions 'Blocked' and 'Not Existing' states which have no assigned integer code in the public spec; implementers should confirm code-label assignments with their GovStack deployment.
+  artifact_kind: single_file
+  source_sha256: 983c0da5346f776ed4c77218d05ca383bbc59b9a4f5ca7b015861d084e9ec07b
+notes: The VoucherStatus response specifies an integer from 01 to 06 and code 9 for error. Its OpenAPI schema gives no lifecycle meaning for individual codes. The prose names several states without assigning them to response codes. The six labels and canonical associations are unconfirmed candidates.

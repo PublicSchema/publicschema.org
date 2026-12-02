@@ -26,6 +26,8 @@ Not every vocabulary value is appropriate for every credential.
 
 Only `IdentityCredential`, `EnrollmentCredential` and `PaymentCredential` have published draft claim schemas, selected explicitly in `schema/credentials.yaml`. A credential is not a full Person or case-record export. Visible fields outside the selected profile are rejected.
 
+The current contracts use versioned `vct` values. Select the exact received type in the [artifact manifest](/manifest.json). Its `legacy` entries identify the previous contracts for validating earlier credentials. Use the current version for new issuance. The PublicSchema record schemas referenced by each claim contract are bundled with it.
+
 Every schema requires `vct`, `iss`, `iat` and `credentialSubject`. The issuer identifier must have absolute-URI syntax. This does not establish who controls it or whether the verifier trusts that issuer. A `type` field is optional, but when supplied it must match the subject or nested record type. Optional `_sd` arrays contain non-empty strings. The schemas do not check their cryptographic meaning or the fields hidden behind them.
 
 The required visible fields below are schema requirements, not a complete privacy policy. Optional claims may be omitted or disclosed under an agreed policy. A field being optional does not make every way of hiding it interoperable.
@@ -166,7 +168,7 @@ The following EnrollmentCredential claim sketch keeps the schema-required status
   "iat": 1706745600,
   "nbf": 1706745600,
   "exp": 1738435200,
-  "vct": "https://publicschema.org/schemas/credentials/EnrollmentCredential",
+  "vct": "https://publicschema.org/schemas/credentials/0.4.0/EnrollmentCredential",
   "_sd_alg": "sha-256",
   "cnf": {
     "jwk": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." }

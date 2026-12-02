@@ -1,5 +1,6 @@
 """Public vocabulary and records agree on RDF value kinds and publication ownership."""
 
+import pytest
 from pyshacl import validate
 from rdflib import Literal, Namespace, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SH, SKOS, XSD
@@ -62,6 +63,24 @@ def test_geojson_rdf_datatype_and_instance(built_vocabulary, shacl_graph, owl_gr
     conforms, report, _ = validate(data, shacl_graph=shacl_graph)
     assert not conforms
     assert (None, SH.sourceConstraintComponent, SH.DatatypeConstraintComponent) in report
+
+
+@pytest.mark.parametrize(
+    ("term", "concept", "expected"),
+    [
+        ("geometry", "Location", RDF.JSON),
+        ("sp/program_ref", "sp/Enrollment", PS["sp/Program"]),
+    ],
+)
+def test_downloaded_rdf_term_ranges_match_the_aggregate(
+    built_vocabulary, owl_graph, term, concept, expected
+):
+    uri = PS[term]
+    range_includes = URIRef("https://schema.org/rangeIncludes")
+    assert set(owl_graph.objects(uri, RDFS.range)) == {expected}
+    for doc_key in (f"properties/{term}.jsonld", f"concepts/{concept}.jsonld"):
+        graph = jsonld_graph(built_vocabulary["jsonld_docs"][doc_key], built_vocabulary["context"])
+        assert set(graph.objects(uri, range_includes)) == {expected}, doc_key
 
 
 def test_occupation_taxonomy_preserves_authored_parent_code(owl_graph):

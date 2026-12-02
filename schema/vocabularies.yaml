@@ -62052,7 +62052,6 @@ enums:
           description_es: La inscripción está vigente y las prestaciones se están entregando.
           description_fr: L'inscription est en cours et les prestations sont délivrées.
         exact_mappings:
-        - dhis2:Dhis2EnrollmentStatus/active
         - openimis:OpenimisBeneficiaryStatus/active
       suspended:
         meaning: publicschema:EnrollmentStatus/suspended

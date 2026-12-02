@@ -1,6 +1,7 @@
 """Validate ``schema/value_crosswalks/*.yaml`` for build.
 
-Checks source IDs, structural conformance, and pair consistency. The
+Checks source IDs, structural conformance, and pair consistency, including
+version-bound approval for pairs eligible for direct lookup. The
 OpenCRVS V2 and FHIR R4 cases with checked upstream code sets also require the
 expected target scope, edition, and code membership. These focused checks use
 checked-in facts, so validation never fetches upstream artifacts.
@@ -20,7 +21,7 @@ from typing import Any
 import jsonschema
 import yaml
 
-from build.value_crosswalks import _has_todo
+from build.value_crosswalks import _has_todo, lookup_review_errors
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = ROOT / "build" / "schemas" / "value_crosswalk.schema.json"
@@ -191,6 +192,10 @@ def validate_all(
         else:
             errors.extend(f"{path.name}: {issue}" for issue in _validate_target(doc, opencrvs_codes))
         errors.extend(f"{path.name}: {issue}" for issue in _validate_pairs(doc["pairs"]))
+        errors.extend(
+            f"{path.name}: pairs/{index}: {issue}"
+            for index, issue in lookup_review_errors(doc["pairs"], std["version"]).items()
+        )
 
     return errors
 
