@@ -4,10 +4,9 @@ The build pipeline emits ``dist/system_matchings.json`` from this projection
 so the site can render concept matches and documented gaps on each system
 detail page without re-parsing YAML at request time.
 
-The MVP surface is intentionally narrow: only the top-level metadata,
-``concept_matches``, and ``no_match`` are projected. ``matches`` (per-property
-mappings) and ``external_excess`` (PublicSchema's coverage backlog) are
-deliberately excluded; both will get their own treatment later.
+The site gets top-level metadata, concept matches, gaps and authored
+standard comparisons for vocabularies. Property mappings and the
+external coverage backlog stay in the source manifests.
 """
 
 from pathlib import Path
@@ -50,6 +49,18 @@ def build_system_matchings(external_dir: Path) -> dict[str, dict]:
                 entry[field] = data[field]
         entry["concept_matches"] = list(data.get("concept_matches") or [])
         entry["no_match"] = list(data.get("no_match") or [])
+        comparisons = {
+            match["v2_vocabulary"]: {
+                **match["standard_comparison"],
+                "notes": match.get("notes"),
+                "external_source": match.get("external_source"),
+            }
+            for match in data.get("matches", [])
+            if match.get("v2_vocabulary") and match.get("same_standard")
+            and match.get("standard_comparison")
+        }
+        if comparisons:
+            entry["standard_comparisons"] = comparisons
         out[system_id] = entry
 
     return out

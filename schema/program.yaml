@@ -45,6 +45,7 @@ imports:
 - core
 - identity
 - misc
+- registry
 classes:
   BenefitSchedule:
     class_uri: publicschema:sp/BenefitSchedule
@@ -118,17 +119,14 @@ classes:
   Enrollment:
     class_uri: publicschema:sp/Enrollment
     title: Enrollment
-    description: 'The administrative process of registering an eligible person or household as an active
-      beneficiary of a program. Budget constraints and capacity limits mean that eligibility does not
-      guarantee enrollment.
-
-      '
-    is_a: Event
+    description: "An enduring participation of a person, group or organization in a program, with an identity distinct from the acts that establish or change it. Eligibility does not guarantee enrollment. enrollment_status_history carries dated status assertions. enrollment_status and is_enrolled are optional summaries whose derivation and as-of time must be specified by the exchange profile."
     slots:
+    - identifiers
     - beneficiary
     - program_ref
     - eligibility_decision_ref
     - enrollment_status
+    - enrollment_status_history
     - enrollment_date
     - exit_date
     - exit_reason
@@ -140,12 +138,8 @@ classes:
     annotations:
       label_es: Inscripción
       label_fr: Inscription
-      description_es: El proceso administrativo de inscripción de una persona u hogar elegible como beneficiario
-        activo de un programa. Las restricciones presupuestarias y los límites de capacidad significan
-        que la elegibilidad no garantiza la inscripción.
-      description_fr: Le processus administratif d'inscription d'une personne ou d'un ménage admissible
-        en tant que bénéficiaire actif d'un programme. Les contraintes budgétaires et les limites de capacité
-        font que l'admissibilité ne garantit pas l'inscription.
+      description_es: "Una participación duradera de una persona, grupo u organización en un programa, con identidad distinta de los actos que la establecen o cambian. La elegibilidad no garantiza la inscripción. enrollment_status_history contiene afirmaciones de estado fechadas. enrollment_status e is_enrolled son resúmenes opcionales cuya derivación y fecha de referencia debe precisar el perfil de intercambio."
+      description_fr: "Une participation durable d'une personne, d'un groupe ou d'une organisation à un programme, dont l'identité est distincte des actes qui l'établissent ou la modifient. L'admissibilité ne garantit pas l'inscription. enrollment_status_history contient les assertions de statut datées. enrollment_status et is_enrolled sont des résumés facultatifs dont le profil d'échange précise la dérivation et la date de référence."
       featured: true
       source_domain: sp
       external_alignments_json: '[{"label": "Beneficiary", "match": "broad", "note": "DCI Beneficiary
@@ -308,20 +302,48 @@ classes:
         partage d'informations à une mise en relation active avec suivi.
       source_domain: sp
       convergence_json: '{"system_count": 3, "total_systems": 6}'
+  EnrollmentStatusAssertion:
+    class_uri: publicschema:sp/EnrollmentStatusAssertion
+    title: Enrollment Status Assertion
+    description: A statement by an authority that an enrollment has a lifecycle state from an effective
+      time, recorded at a potentially different time. Each assertion has its own identity. Corrections retain
+      the earlier assertions; the exchange profile states how an as-of view selects them. It describes a
+      state, not the administrative act that changed it.
+    slots:
+    - enrollment_ref
+    - enrollment_status
+    - effective_at
+    - recorded_at
+    - authority
+    - evidence_assertions
+    status: bibo:draft
+    annotations:
+      label_es: Afirmación de estado de inscripción
+      label_fr: Assertion de statut d'inscription
+      description_es: Una declaración de una autoridad de que una inscripción tiene un estado desde un momento
+        efectivo, registrada en un momento que puede ser distinto. Cada afirmación tiene su propia identidad.
+        Las correcciones conservan las afirmaciones anteriores. El perfil de intercambio define su selección
+        para una fecha de referencia. Describe un estado, no el acto administrativo que lo cambió.
+      description_fr: Une déclaration par une autorité qu'une inscription a un statut depuis une date d'effet,
+        enregistrée à une date éventuellement différente. Chaque assertion a sa propre identité. Les corrections
+        conservent les assertions antérieures. Le profil d'échange définit leur sélection à une date de
+        référence. Elle décrit un état, et non l'acte administratif qui l'a changé.
+      source_domain: sp
+      bibliography_refs: '["w3c-prov-o"]'
 slots:
   applicant:
     slot_uri: publicschema:applicant
     title: Applicant
-    description: The person or group that applied for and received this eligibility decision.
-    range: Person
+    description: "The party whose eligibility this decision assesses. This may be a person, group or organization where the program permits it. It is not necessarily the person who submitted the application or acted on behalf of the assessed party."
+    range: Party
     multivalued: false
     status: bibo:draft
     annotations:
       label_es: Solicitante
       label_fr: Demandeur
       domain_override: "null"
-      description_es: La persona o grupo que solicitó y recibió esta decisión de elegibilidad.
-      description_fr: La personne ou le groupe ayant demandé et obtenu cette décision d'admissibilité.
+      description_es: "La parte cuya elegibilidad evalúa esta decisión. Puede ser una persona, un grupo o una organización cuando el programa lo permite. No es necesariamente quien presentó la solicitud o actuó en nombre de la parte evaluada."
+      description_fr: "La partie dont cette décision évalue l'admissibilité. Il peut s'agir d'une personne, d'un groupe ou d'une organisation si le programme le permet. Ce n'est pas nécessairement la personne qui a déposé la demande ou agi pour la partie évaluée."
       convergence_json: '{"system_count": 2, "total_systems": 2}'
   beneficiary:
     slot_uri: publicschema:beneficiary
@@ -558,7 +580,7 @@ slots:
   enrollment_status:
     slot_uri: publicschema:enrollment_status
     title: Enrollment status
-    description: The current lifecycle state of the enrollment.
+    description: "The lifecycle state asserted for the enrollment. On EnrollmentStatusAssertion, effective_at and recorded_at qualify the state. On Enrollment, this is a summary at the as-of time declared by the exchange profile, not a complete history."
     range: EnrollmentStatus
     multivalued: false
     status: bibo:status/published
@@ -568,8 +590,8 @@ slots:
       label_es: Estado de inscripción
       label_fr: Statut d'inscription
       domain_override: "null"
-      description_es: El estado actual del ciclo de vida de la inscripción.
-      description_fr: L'état actuel du cycle de vie de l'inscription.
+      description_es: "El estado del ciclo de vida afirmado para la inscripción. En EnrollmentStatusAssertion, effective_at y recorded_at cualifican el estado. En Enrollment es un resumen en la fecha de referencia declarada por el perfil de intercambio, no un historial completo."
+      description_fr: "L'état du cycle de vie affirmé pour l'inscription. Sur EnrollmentStatusAssertion, effective_at et recorded_at qualifient le statut. Sur Enrollment, il s'agit d'un résumé à la date de référence déclarée par le profil d'échange, et non d'un historique complet."
       external_alignments_json: '[{"label": "enrollment_status", "match": "close", "note": "Same concept
         and name; DCI defines this on the Beneficiary entity", "uri": "https://schema.spdci.org/extensions/ibr/v1/data/enrollment_status",
         "vocabulary": "DCI IBR", "vocabulary_id": "dci"}]'
@@ -751,21 +773,15 @@ slots:
   is_enrolled:
     slot_uri: publicschema:sp/is_enrolled
     title: Is enrolled
-    description: Whether the person is currently enrolled in a program. Designed for verifiable credentials
-      where enrollment status must be disclosed without revealing the specific program or detailed enrollment
-      state. For operational queries, use enrollment_status instead.
+    description: "A derived enrollment indicator for a purpose-specific disclosure, including a credential. It is not an independent status authority. The exchange profile states the as-of time and which enrollment_status values produce true; where both are supplied they must agree under that rule."
     range: boolean
     multivalued: false
     status: bibo:status/forthcoming
     annotations:
       label_es: Está inscrito
       label_fr: Est inscrit
-      description_es: Indica si la persona está actualmente inscrita en un programa. Diseñado para credenciales
-        verificables donde el estado de inscripción debe divulgarse sin revelar el programa específico
-        o el estado detallado de inscripción. Para consultas operacionales, usar enrollment_status.
-      description_fr: Indique si la personne est actuellement inscrite dans un programme. Conçu pour les
-        justificatifs vérifiables où le statut d'inscription doit être divulgué sans révéler le programme
-        spécifique ou l'état détaillé de l'inscription. Pour les requêtes opérationnelles, utiliser enrollment_status.
+      description_es: "Un indicador derivado de inscripción para una divulgación con finalidad concreta, incluida una credencial. No es una autoridad de estado independiente. El perfil de intercambio precisa la fecha de referencia y qué valores de enrollment_status producen true. Si se suministran ambos, deben concordar según esa regla."
+      description_fr: "Un indicateur d'inscription dérivé pour une divulgation à finalité précise, y compris un justificatif. Il ne fait pas autorité indépendamment du statut. Le profil d'échange précise la date de référence et les valeurs de enrollment_status produisant true. Si les deux sont fournis, ils doivent concorder selon cette règle."
       bibliography_refs: '["w3c-vc-data-model-2"]'
   program_ref:
     slot_uri: publicschema:sp/program_ref
@@ -941,3 +957,21 @@ slots:
       description_es: La fecha hasta la cual la decisión de elegibilidad permanece válida.
       description_fr: La date jusqu'à laquelle la décision d'admissibilité reste valide.
       convergence_json: '{"system_count": 0, "total_systems": 2}'
+
+  enrollment_status_history:
+    slot_uri: publicschema:sp/enrollment_status_history
+    title: Enrollment status history
+    description: Dated status assertions about this enrollment. Each assertion names this enrollment through
+      enrollment_ref. The exchange profile defines completeness, authority and correction precedence.
+    range: EnrollmentStatusAssertion
+    multivalued: true
+    status: bibo:draft
+    annotations:
+      label_es: Historial de estado de inscripción
+      label_fr: Historique des statuts d'inscription
+      description_es: Afirmaciones de estado fechadas sobre esta inscripción. Cada una identifica esta inscripción
+        mediante enrollment_ref. El perfil de intercambio define integridad, autoridad y precedencia de
+        correcciones.
+      description_fr: Assertions de statut datées sur cette inscription. Chacune désigne cette inscription
+        par enrollment_ref. Le profil d'échange définit l'exhaustivité, l'autorité et la priorité des corrections.
+      source_domain: sp

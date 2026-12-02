@@ -2,7 +2,7 @@
 
 This guide explains how to exchange PublicSchema disability and functioning data over FHIR R4. It covers the two common shapes (`Observation` for processed results, `QuestionnaireResponse` for raw survey captures), the LOINC coding system, and where PublicSchema stops and implementer choice begins.
 
-Scope: the Washington Group functioning properties (WG-SS, WG-ES, WG/UNICEF CFM) and the anthropometric and pregnancy properties that SP programs commonly receive from health-side systems. Other PublicSchema properties map to FHIR using the same general patterns documented here.
+Scope: the Washington Group functioning properties (WG-SS, WG-ES, WG/UNICEF CFM) and the retained pregnancy-status summary. Detailed anthropometric profiles, measurements and derived growth classifications are outside the native PublicSchema model. This guide describes representation patterns, not a tested FHIR conversion or conformance claim.
 
 ## Why FHIR matters for social protection
 
@@ -121,12 +121,18 @@ The PublicSchema functioning properties are compatible with both approaches. The
 
 ## Anthropometric and other health properties
 
-The same `Observation` pattern applies to:
+PublicSchema retains a limited summary field:
 
-- `height`, `body_weight`: LOINC body height / body weight codes; `valueQuantity` with `cm` / `kg` UCUM units.
-- `muac`: LOINC mid-upper arm circumference code; `valueQuantity` in `cm`.
-- `stunting_status`, `wasting_status`, `underweight_status`, `acute_malnutrition_status`: one `Observation` per index, with LOINC answer lists for the WHO Child Growth Standards categories.
-- `pregnancy_status`: LOINC `82810-3` (Pregnancy status) with the LOINC `LL4129-4` answer list. See `schema/vocabularies/pregnancy-status.yaml` for the alignment.
+- [`pregnancy_status`](/pregnancy_status/): the authored [pregnancy-status vocabulary](/vocab/pregnancy-status/) references LOINC `82810-3` and the `LL4129-4` answer list. Its additional `postpartum` value is not a member of that answer list and must not be copied as a LOINC answer code. A receiving FHIR profile must state its coding and observation rules. This is not an IPS-conforming conversion.
+
+`AnthropometricProfile` and detailed fields such as `height`, `body_weight`, `muac`,
+`stunting_status`, `wasting_status`, `underweight_status` and `acute_malnutrition_status`
+were extracted from PublicSchema. They have no current PublicSchema term or validation
+route. Keep detailed health observations in the chosen native FHIR resources and
+profiles, or use the independently governed sibling schema where applicable. A local
+`nutrition_status` summary does not reconstruct the measurements, instrument, growth
+reference, effective time or provenance needed for a detailed observation. No lossless
+projection of that summary to anthropometric results is provided here.
 
 ## Related resources
 

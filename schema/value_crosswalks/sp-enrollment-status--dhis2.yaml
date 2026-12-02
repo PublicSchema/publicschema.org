@@ -9,16 +9,28 @@ target_value_set:
 pairs:
 - source_value: active
   target_value: ACTIVE
-  quality: exact
+  quality: close
+  direction: external_to_publicschema
   target_label: Active
+  note: Tracker participation alone does not establish that social benefits are being delivered.
 - source_value: closed
   target_value: COMPLETED
-  quality: exact
+  quality: close
+  direction: external_to_publicschema
   target_label: Completed
+  note: Confirm permanent closure and record the exit reason based on program evidence.
+- source_value: graduated
+  target_value: COMPLETED
+  quality: close
+  direction: external_to_publicschema
+  target_label: Completed
+  note: Confirm that the participant met the program's graduation criteria.
 - source_value: closed
   target_value: CANCELLED
-  quality: exact
+  quality: close
+  direction: external_to_publicschema
   target_label: Cancelled
+  note: A Tracker cancellation does not establish the reason or permanence of a social-program exit. Verify those facts separately.
 - source_value: pending_verification
   target_value: null
   quality: unmapped
@@ -28,12 +40,9 @@ pairs:
 - source_value: suspended
   target_value: null
   quality: unmapped
-- source_value: graduated
-  target_value: null
-  quality: unmapped
 standard:
   source_id: dhis2
-  uri: https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/metadata.html
+  uri: https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/tracker.html#enrollments
   custodian: "HISP Centre, University of Oslo"
   license: BSD-3-Clause
   license_uri: https://github.com/dhis2/dhis2-core/blob/master/LICENSE
@@ -43,6 +52,6 @@ standard:
   retrieved_at: "2026-05-12"
   artifact_kind: none
   artifact_notes: >-
-    DHIS2 option-set enums are defined across multiple configuration files in
-    dhis2-core; no single canonical downloadable artifact.
-notes: COMPLETED may map to graduated or closed + exit_reason depending on program context. CANCELLED maps to closed + exit_reason (administrative or voluntary_withdrawal).
+    The Tracker API reference enumerates the enrollment codes. Semantic comparisons also use the
+    Program Stages Structure guide and the PublicSchema definitions.
+notes: Tracker enrollment states describe participation in a configured program. Evaluate local benefit delivery, graduation, permanent closure and exit reason before translating them.

@@ -152,18 +152,63 @@ class TestLoad:
 
 
 class TestSynthesize:
-    def test_all_mapped_vocab(self, crosswalks_dir):
+    def test_unreviewed_exact_pairs_remain_review_candidates(self, crosswalks_dir):
         index = load_crosswalks(crosswalks_dir)
         out = synthesize_system_mappings(index, "vocabulary", "sex")
-        assert set(out.keys()) == {"openspp"}
+        assert set(out) == {"openspp"}
         sm = out["openspp"]
         assert sm["vocabulary_name"] == "ISO 5218: Gender"
         assert "unmapped_canonical" not in sm
-        assert sm["values"] == [
-            {"code": "0", "label": "Not known", "maps_to": "not_known"},
-            {"code": "1", "label": "Male", "maps_to": "male"},
-            {"code": "2", "label": "Female", "maps_to": "female"},
+        assert [(row["code"], row["label"], row["canonical_value"]) for row in sm["values"]] == [
+            ("0", "Not known", "not_known"),
+            ("1", "Male", "male"),
+            ("2", "Female", "female"),
         ]
+        assert all(row["maps_to"] is None and row["direction"] == "unspecified" for row in sm["values"])
+
+    def test_version_bound_review_with_explicit_direction_allows_an_exact_lookup(self, crosswalks_dir):
+        index = load_crosswalks(crosswalks_dir)
+        pair = index[SourceKey("vocabulary", "sex")]["openspp"]["pairs"][1]
+        pair.update(
+            direction="external_to_publicschema",
+            lookup_review={
+                "version": "1.3.0",
+                "evidence_uri": "https://example.org/evidence",
+                "rationale": "The external male sex code has the same meaning.",
+            },
+        )
+
+        row = synthesize_system_mappings(index, "vocabulary", "sex")["openspp"]["values"][1]
+        assert row["maps_to"] == "male"
+        assert row["lookup_review"] == pair["lookup_review"]
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            {"direction": "publicschema_to_external"},
+            {"direction": None},
+            {"quality": "close"},
+            {"note": "Requires deployment evidence."},
+            {"lookup_review": {"version": "1.2.0", "evidence_uri": "https://example.org/code", "rationale": "Outdated."}},
+            {"lookup_review": {"version": "1.3.0", "evidence_uri": "", "rationale": "Missing citation."}},
+        ],
+    )
+    def test_lookup_review_fails_closed_for_invalid_opt_in(self, crosswalks_dir, invalid):
+        index = load_crosswalks(crosswalks_dir)
+        pair = index[SourceKey("vocabulary", "sex")]["openspp"]["pairs"][1]
+        pair.update(
+            direction="external_to_publicschema",
+            lookup_review={
+                "version": "1.3.0",
+                "evidence_uri": "https://example.org/evidence",
+                "rationale": "The external male sex code has the same meaning.",
+            },
+        )
+        pair.update(invalid)
+
+        row = synthesize_system_mappings(index, "vocabulary", "sex")["openspp"]["values"][1]
+        assert row["maps_to"] is None
+        assert row["canonical_value"] == "male"
 
     def test_with_unmapped_canonical_and_external_only(self, crosswalks_dir):
         index = load_crosswalks(crosswalks_dir)
@@ -194,7 +239,32 @@ class TestSynthesize:
         sm = out["dhs"]
         assert sm["vocabulary_name"] == "DHS hv206"
         assert sm["values"][0]["code"] == "1"
-        assert sm["values"][0]["maps_to"] == "true"
+        assert sm["values"][0]["maps_to"] is None
+        assert sm["values"][0]["canonical_value"] == "true"
+
+    @pytest.mark.parametrize("other_source", ["female", None])
+    def test_conflicting_rows_are_excluded_from_the_direct_lookup(self, crosswalks_dir, other_source):
+        index = load_crosswalks(crosswalks_dir)
+        sex = index[SourceKey("vocabulary", "sex")]["openspp"]
+        sex["pairs"][1].update(
+            direction="external_to_publicschema",
+            lookup_review={
+                "version": "1.3.0",
+                "evidence_uri": "https://example.org/evidence",
+                "rationale": "The external male sex code has the same meaning.",
+            },
+        )
+        sex["pairs"].append({
+            "source_value": other_source,
+            "target_value": "1",
+            "quality": "exact" if other_source else "unmapped",
+        })
+
+        mappings = synthesize_system_mappings(index, "vocabulary", "sex")["openspp"]["values"]
+        candidates = [row for row in mappings if row["code"] == "1"]
+        assert {row["canonical_value"] for row in candidates} == {"male", other_source}
+        assert all(row["maps_to"] is None for row in candidates)
+        assert all(row["direction"] != "bidirectional" for row in candidates)
 
     def test_unknown_source_returns_none(self, crosswalks_dir):
         index = load_crosswalks(crosswalks_dir)
@@ -202,6 +272,49 @@ class TestSynthesize:
         # caller can distinguish "no crosswalks authored" from "authored but
         # empty" (the latter shouldn't happen but is unambiguous when it does).
         assert synthesize_system_mappings(index, "vocabulary", "nonexistent") is None
+
+    @pytest.mark.parametrize(
+        ("direction", "approved", "other", "maps_to"),
+        [
+            ("external_to_publicschema", ("male", 1), ("female", "1"), None),
+            ("external_to_publicschema", ("male", 1), (None, "1"), None),
+            ("external_to_publicschema", ("male", 1), ("female", "01"), "male"),
+            ("external_to_publicschema", ("male", "None"), ("female", None), "male"),
+            ("bidirectional", (1, "A"), ("1", "B"), None),
+            ("external_to_publicschema", (1, "A"), ("1", "B"), 1),
+        ],
+    )
+    def test_reviewed_lookups_check_code_spellings_in_their_authored_direction(
+        self, crosswalks_dir, direction, approved, other, maps_to
+    ):
+        index = load_crosswalks(crosswalks_dir)
+        crosswalk = index[SourceKey("vocabulary", "sex")]["openspp"]
+        crosswalk["pairs"] = [
+            {
+                "source_value": approved[0],
+                "target_value": approved[1],
+                "quality": "exact",
+                "direction": direction,
+                "lookup_review": {
+                    "version": "1.3.0",
+                    "evidence_uri": "https://example.org/evidence",
+                    "rationale": "Reviewed code pair.",
+                },
+            },
+            {
+                "source_value": other[0],
+                "target_value": other[1],
+                "quality": "unmapped" if None in other else "exact",
+            },
+        ]
+
+        values = synthesize_system_mappings(index, "vocabulary", "sex")["openspp"]["values"]
+        assert values[0]["code"] == approved[1]
+        assert values[0]["canonical_value"] == approved[0]
+        assert values[0]["maps_to"] == maps_to
+        if other[1] is not None:
+            assert values[1]["code"] == other[1]
+            assert values[1]["maps_to"] is None
 
     def test_vocab_name_equal_to_system_id_is_dropped(self, tmp_path):
         # The extractor falls back to the target system id when legacy

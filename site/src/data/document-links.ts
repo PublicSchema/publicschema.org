@@ -5,6 +5,7 @@ import { docs } from './docs';
 import { handbook } from './handbook';
 
 const sharedAssetPrefix = /^\/(images|v|_astro|ctx|registry-draft|favicon|sitemap|robots\.txt)(\/|$|\.)/;
+const sharedArtifactPaths = new Set(['/linkml-source.zip', '/manifest.json', '/vocabulary.json']);
 const documentPages = new Map<string, string>();
 for (const [directory, entries, route] of [
   ['docs', docs, '/docs'],
@@ -31,7 +32,8 @@ export function documentationLink(href: string, sourcePath: string, locale: Loca
   const documentPage = documentPages.get(repositoryPath);
   if (documentPage) return `${localePath(documentPage, locale)}${target.search}${target.hash}`;
   // Unrecognized relative paths are not promoted to public file downloads.
-  if (!href.startsWith('/') || sharedAssetPrefix.test(target.pathname)) return href;
+  if (!href.startsWith('/') || sharedAssetPrefix.test(target.pathname) ||
+    sharedArtifactPaths.has(target.pathname) || target.pathname.endsWith('.schema.json')) return href;
   if (locale === defaultLocale || target.pathname.startsWith(`/${locale}/`)) return href;
   return `${localePath(target.pathname, locale)}${target.search}${target.hash}`;
 }

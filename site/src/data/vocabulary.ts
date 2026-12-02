@@ -94,17 +94,57 @@ export interface VocabValue {
   group_type_applicability?: string[];
 }
 
-export interface SystemMappingValue {
-  code: string;
-  label: string;
-  maps_to: string | number | null;
+export type MappingCode = string | number;
+export type MappingQuality = "exact" | "close" | "broad" | "narrow" | "related" | "unmapped";
+export type MappingDirection =
+  | "bidirectional"
+  | "external_to_publicschema"
+  | "publicschema_to_external"
+  | "unspecified";
+
+export interface MappingDetails {
+  canonical_value?: MappingCode | null;
+  quality?: MappingQuality;
+  direction?: MappingDirection;
   unmapped_reason?: string;
+  note?: string;
+  migration_note?: string;
+  condition?: string;
+  lookup_review?: {
+    version: string;
+    evidence_uri: string;
+    rationale: string;
+  };
+}
+
+export interface SystemMappingValue extends MappingDetails {
+  code: MappingCode;
+  label: string;
+  maps_to: MappingCode | null;
 }
 
 export interface SystemMapping {
   vocabulary_name?: string;
   values: SystemMappingValue[];
-  unmapped_canonical?: string[];
+  unmapped_canonical?: MappingCode[];
+  unmapped_source_values?: MappingDetails[];
+  notes?: string;
+  target_value_set?: {
+    id: string;
+    source_id: string;
+    system_uri?: string;
+    country_config?: { name: string; version: string; uri: string };
+  };
+  standard?: {
+    version: string;
+    uri: string;
+    retrieved_at: string;
+    source_sha256?: string;
+    artifact_notes?: string;
+    attribution_text: string;
+    license: string;
+    license_uri: string;
+  };
 }
 
 export interface ExternalEquivalent {

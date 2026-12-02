@@ -63,6 +63,13 @@ LINKML_RANGE_TO_BESPOKE_TYPE = {
     "uri": "uri",
 }
 
+AUTHORING_ONLY_SCHEMA_IDS = frozenset({
+    "https://publicschema.org/linkml/extensions",
+})
+AUTHORING_ONLY_SCHEMA_PREFIXES = (
+    "https://publicschema.org/linkml/external/",
+)
+
 
 def _load_yaml(path: Path) -> dict:
     if not path.exists():
@@ -382,6 +389,7 @@ def _convert_slot_to_property(
     class_name_to_composite: dict[str, list[str]] | None = None,
     linkml_name_to_composite: dict[str, str] | None = None,
     base_uri: str = "https://publicschema.org/",
+    any_types: frozenset[str] = frozenset(),
 ) -> tuple[str, dict]:
     annotations = _normalise_annotations(slot_def.get("annotations"))
     title = slot_def.get("title")
@@ -395,7 +403,9 @@ def _convert_slot_to_property(
     bespoke_type: str = "string"
 
     if isinstance(range_val, str):
-        if range_val in enum_to_vocab_key:
+        if range_val in any_types:
+            bespoke_type = "any"
+        elif range_val in enum_to_vocab_key:
             vocabulary = enum_to_vocab_key[range_val]
             bespoke_type = "string"
         elif range_val in class_names:
@@ -503,9 +513,37 @@ def _convert_slot_to_property(
         ("minimum_value", "minimum"),
         ("maximum_value", "maximum"),
         ("pattern", "pattern"),
+        ("minimum_cardinality", "minimum_cardinality"),
+        ("maximum_cardinality", "maximum_cardinality"),
     ):
         if slot_def.get(src_key) is not None:
             prop[dest_key] = slot_def[src_key]
+
+    unsupported = [field for field in (
+        "equals_number", "equals_expression", "all_of", "none_of", "exactly_one_of",
+        "has_member", "all_members", "structured_pattern",
+    ) if slot_def.get(field) not in (None, [], {})]
+    if unsupported:
+        raise ValueError(f"{slot_name}: PublicSchema validation export does not support {', '.join(unsupported)}")
+    equals_string = slot_def.get("equals_string")
+    equals_string_in = slot_def.get("equals_string_in") or []
+    if equals_string is not None or equals_string_in:
+        if range_val != "string" or slot_def.get("any_of") or equals_string == "" or (
+            equals_string is not None and equals_string_in
+        ):
+            raise ValueError(f"{slot_name}: use one non-empty string constraint on a string range")
+        prop["allowed_strings"] = [equals_string] if equals_string is not None else equals_string_in
+
+    if slot_def.get("any_of"):
+        if any(set(branch) != {"range"} for branch in slot_def["any_of"]):
+            raise ValueError(f"{slot_name}: PublicSchema validation export supports only range alternatives in any_of")
+        prop["any_of"] = [
+            _convert_slot_to_property(
+                slot_name, alternative, enum_to_vocab_key, class_names,
+                class_name_to_composite, linkml_name_to_composite, base_uri, any_types,
+            )[1]
+            for alternative in slot_def["any_of"]
+        ]
 
     eqs = _split_external_alignments(annotations.get("external_alignments_json"))
     if eqs:
@@ -572,6 +610,10 @@ def _convert_class_to_concept(
     # Abstract umbrella classes that only exist in the LinkML view.
     if cls_name in {"Citation", "Credential"}:
         return None
+
+    unsupported = [field for field in ("rules", "classification_rules", "unique_keys") if cls_def.get(field)]
+    if unsupported:
+        raise ValueError(f"{cls_name}: PublicSchema validation export does not support {', '.join(unsupported)}")
 
     annotations = _normalise_annotations(cls_def.get("annotations"))
     title = cls_def.get("title")
@@ -708,6 +750,12 @@ def _convert_credential_class(
         "subject_concept": subject_concept,
         "included_concepts": included,
     }
+    if "claim_fields_json" in annotations:
+        fields = _parse_json_annotation(annotations["claim_fields_json"])
+        if not isinstance(fields, dict):
+            raise ValueError(f"{cls_name}: claim_fields_json must be a JSON object")
+        entry["claim_fields"] = fields
+        entry["claim_profile_version"] = _scalar_annotation(annotations.get("claim_profile_version"))
     return cls_name, entry
 
 
@@ -779,6 +827,27 @@ def _expand_linkml_uri(uri: str, prefixes: dict) -> str:
     return uri
 
 
+def require_distinct_term_iris(kind, named_iris):
+    """Multiple uses of one declaration can share its IRI; different names cannot."""
+    owners = {}
+    for name, iri in named_iris:
+        previous = owners.setdefault(iri, name)
+        if previous != name:
+            raise ValueError(f"Public {kind} IRI {iri!s} is claimed by both {previous!r} and {name!r}")
+
+
+def _declared_iri(name, kind, definition, namespace, prefixes):
+    """Resolve explicit CURIEs or LinkML's implicit class/slot spelling without loading imports."""
+    if uri := definition.get(f"{kind}_uri"):
+        return _expand_linkml_uri(uri, prefixes)
+    local = name.strip().replace(",", "")
+    if kind == "class":
+        local = "".join(word[:1].upper() + word[1:] for word in local.replace("_", " ").split())
+    else:
+        local = "_".join(local.split()).replace("-", "_")
+    return namespace + local
+
+
 def _renderer_class_uri(class_uri: str, prefixes: dict, base_uri: str) -> str:
     """Normalize the selected product namespace for the existing URI decoder."""
     class_uri = _expand_linkml_uri(class_uri, prefixes)
@@ -793,14 +862,15 @@ def _load_local_imports(composite_path: Path) -> list[tuple[Path, dict]]:
     Imported definitions precede their importer, so inline definitions win.
     Resolve each relative import against its declaring file, and visit cycles
     only once. PublicSchema's external partials and extension metamodel are
-    inputs to RDF generation, not entries in the product catalog. Built-in
+    authoring inputs, not entries in the product catalog. Identify those
+    modules by declared schema ID so relocating the source package below a
+    profile directory cannot turn them into product definitions. Built-in
     LinkML schemas likewise do not contribute product entries.
 
     Keep raw YAML annotations intact without requiring the LinkML runtime for
     the renderer. Other CURIE/URL imports are unsupported here; report those
     explicitly instead of silently rendering an incomplete catalog.
     """
-    root = composite_path.parent.resolve()
     visited: set[Path] = set()
     documents: list[tuple[Path, dict]] = []
 
@@ -809,11 +879,15 @@ def _load_local_imports(composite_path: Path) -> list[tuple[Path, dict]]:
         if path in visited:
             return
         visited.add(path)
-        if path.name == "publicschema-extensions.yaml" or path.is_relative_to(root / "external"):
-            return
         if not path.is_file():
             raise FileNotFoundError(f"LinkML schema import not found: {path}")
         doc = _load_yaml(path)
+        schema_id = doc.get("id")
+        if schema_id in AUTHORING_ONLY_SCHEMA_IDS or (
+            isinstance(schema_id, str)
+            and schema_id.startswith(AUTHORING_ONLY_SCHEMA_PREFIXES)
+        ):
+            return
         for imported in doc.get("imports") or []:
             if not isinstance(imported, str):
                 raise ValueError(f"LinkML import must be a string in {path}: {imported!r}")
@@ -853,16 +927,28 @@ def load_raw_from_linkml(linkml_dir: Path) -> dict[str, Any]:
     all_classes: dict[str, dict] = {}
     all_slots: dict[str, dict] = {}
     all_enums: dict[str, dict] = {}
+    any_types: set[str] = set()
     citation_classes: dict[str, dict] = {}
     credential_classes: dict[str, dict] = {}
     categories_enum: dict | None = None
 
+    class_iris = {}
+    slot_iris = {}
+    attribute_iris = {}
     for path, doc in documents:
         prefixes = {**composite_prefixes, **(doc.get("prefixes") or {})}
+        default = doc.get("default_prefix")
+        namespace = _prefix_reference(prefixes.get(default)) or default or doc.get("id") or meta["base_uri"]
+        if not default and not namespace.endswith(("/", "#", "_", ":")):
+            namespace += "/"
         for k, v in (doc.get("classes") or {}).items():
             if not isinstance(v, dict):
                 continue
-            class_uri = _renderer_class_uri(v.get("class_uri", ""), prefixes, meta["base_uri"])
+            expanded_uri = _expand_linkml_uri(v.get("class_uri", ""), prefixes)
+            if expanded_uri == "https://w3id.org/linkml/Any":
+                any_types.add(k)
+                continue
+            class_uri = _renderer_class_uri(expanded_uri, prefixes, meta["base_uri"])
             v = {**v, "class_uri": class_uri}
             if path.name == "bibliography.yaml" or class_uri.startswith(
                 "publicschema:Citation"
@@ -872,11 +958,17 @@ def load_raw_from_linkml(linkml_dir: Path) -> dict[str, Any]:
                 credential_classes[k] = v
             else:
                 all_classes[k] = v
+                class_iris[k] = expanded_uri or _declared_iri(k, "class", {}, namespace, prefixes)
+                attribute_iris[k] = [
+                    (name, _declared_iri(name, "slot", slot or {}, namespace, prefixes))
+                    for name, slot in (v.get("attributes") or {}).items()
+                ]
         for k, v in (doc.get("slots") or {}).items():
             if isinstance(v, dict):
                 if v.get("slot_uri"):
                     v = {**v, "slot_uri": _expand_linkml_uri(v["slot_uri"], prefixes)}
                 all_slots[k] = v
+                slot_iris[k] = _declared_iri(k, "slot", v, namespace, prefixes)
         for k, v in (doc.get("enums") or {}).items():
             if not isinstance(v, dict):
                 continue
@@ -884,6 +976,11 @@ def load_raw_from_linkml(linkml_dir: Path) -> dict[str, Any]:
                 categories_enum = v
             else:
                 all_enums[k] = v
+
+    require_distinct_term_iris("class", class_iris.items())
+    declared_slots = list(slot_iris.items())
+    for attributes in attribute_iris.values():
+        declared_slots.extend(attributes)
 
     # Build vocabulary index first so slot conversion can resolve ranges.
     vocabularies_raw: dict[str, dict] = {}
@@ -925,20 +1022,49 @@ def load_raw_from_linkml(linkml_dir: Path) -> dict[str, Any]:
         if not converted:
             continue
         composite_key, concept_dict = converted
+        authored_uri = cls_def.get("class_uri")
+        if authored_uri:
+            concept_dict["uri"] = _expand_linkml_uri(authored_uri, {"publicschema": meta["base_uri"]})
         concepts_raw[composite_key] = concept_dict
 
     class_name_to_composite = composite_index_first_pass
 
     # Properties.
-    properties_raw: dict[str, dict] = {}
-    for slot_name, slot_def in all_slots.items():
-        slot_id, prop_dict = _convert_slot_to_property(
+    def convert_slot(slot_name, slot_def):
+        return _convert_slot_to_property(
             slot_name, slot_def, enum_to_vocab_key, class_names,
             class_name_to_composite=class_name_to_composite,
             linkml_name_to_composite=linkml_name_to_composite,
             base_uri=meta["base_uri"],
+            any_types=frozenset(any_types),
         )
-        properties_raw[slot_id] = prop_dict
+
+    properties_raw = dict(convert_slot(name, slot) for name, slot in all_slots.items())
+    classes_with_usage = {name for name, cls in all_classes.items() if cls.get("slot_usage")}
+    if classes_with_usage:
+        from linkml_runtime.dumpers import json_dumper
+        from linkml_runtime.utils.schemaview import SchemaView
+
+        schema = SchemaView(str(linkml_dir / "publicschema.yaml"))
+        for cls_name, key in linkml_name_to_composite.items():
+            ancestors = schema.class_ancestors(cls_name)
+            overridden = {
+                slot
+                for ancestor in ancestors
+                if ancestor in classes_with_usage
+                for slot in all_classes[ancestor]["slot_usage"]
+            }
+            if overridden:
+                # The catalogue describes reusable slots. Use LinkML induction
+                # for the constraints a particular class puts on those slots.
+                overrides = {}
+                for slot in sorted(overridden):
+                    induced = schema.induced_slot(slot, cls_name)
+                    declared_slots.append((slot, schema.get_uri(induced, expand=True)))
+                    slot_id, converted = convert_slot(slot, json_dumper.to_dict(induced))
+                    overrides[slot_id] = converted
+                concepts_raw[key]["slot_overrides"] = overrides
+    require_distinct_term_iris("slot", declared_slots)
 
     # Bibliography (one Citation subclass per entry).
     bibliography_raw: dict[str, dict] = {}
@@ -985,4 +1111,5 @@ def load_raw_from_linkml(linkml_dir: Path) -> dict[str, Any]:
         "bibliography": bibliography_raw,
         "credentials": credentials_raw,
         "categories": categories_raw,
+        "linkml": True,
     }

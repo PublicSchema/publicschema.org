@@ -11,19 +11,19 @@ const { locale = defaultLocale } = Astro.props;
 ---
 <h2>Qué ofrece PublicSchema</h2>
 <p>
-  PublicSchema es un modelo de referencia abierto para datos de servicios públicos.
-  La <a href={localePath('/', locale)}>página de inicio</a> cubre los aspectos básicos; esta página profundiza más.
+  PublicSchema es un modelo de referencia abierto, en borrador, para los registros públicos y los servicios públicos.
 </p>
 <p>Ofrece:</p>
 <ul>
   <li><strong><a href={localePath('/concepts/', locale)}>Conceptos</a></strong>: entidades semánticas (Persona, Inscripción, Pago y otras) con definiciones redactadas para profesionales de políticas públicas, no para desarrolladores.</li>
   <li><strong><a href={localePath('/properties/', locale)}>Propiedades</a></strong>: campos con nombre y tipo que se aplican a uno o más conceptos. Se definen una sola vez y se reutilizan, manteniendo las definiciones coherentes entre dominios.</li>
-  <li><strong><a href={localePath('/vocab/', locale)}>Vocabularios</a></strong>: conjuntos de valores controlados. Cuando existen estándares internacionales (ISO, FHIR, ONU), hacemos referencia a ellos. Cuando no existen, definimos un conjunto canónico con correspondencias a cómo los sistemas específicos codifican los mismos valores.</li>
-  <li><strong>Esquemas de credenciales</strong>: contextos JSON-LD y estructuras para emitir datos de conceptos como <a href="https://www.w3.org/TR/vc-data-model-2.0/">Credenciales Verificables</a>, usando SD-JWT VC para la revelación selectiva de datos personales sensibles.</li>
+  <li><strong><a href={localePath('/vocab/', locale)}>Vocabularios</a></strong>: listas de códigos basadas en estándares publicados y usos documentados. Las tablas de correspondencias registran la versión del sistema, la calidad y la dirección de cada correspondencia, y sus condiciones y brechas.</li>
+  <li><strong>Ejemplos de intercambios</strong> que muestran cómo seleccionar términos y fijar restricciones para un fin concreto. Los <a href={localePath('/docs/jsonld-vc-guide/', locale)}>ejemplos de credenciales</a> ilustran cómo representar datos seleccionados.</li>
 </ul>
 <p>
-  Cada elemento recibe un URI estable. Todo es opcional. Los países y los programas
-  adoptan lo que necesitan y amplían lo que no cubre sus necesidades.
+  Los países y los programas eligen los términos para un intercambio concreto. El perfil del
+  intercambio define qué campos son obligatorios y qué códigos se permiten. Los
+  proyectos pueden definir extensiones locales.
 </p>
 
 <figure class="diagram">
@@ -32,9 +32,8 @@ const { locale = defaultLocale } = Astro.props;
 
 <h2>Principios de diseño</h2>
 <p>
-  Las definiciones tienen peso semántico, no solo estructura. Las propiedades son
-  reutilizables entre conceptos. La dimensión temporal es un aspecto central del modelo. Se hace referencia a los
-  estándares internacionales, nunca se reinventan. Nada es obligatorio.
+  Las definiciones precisan el significado de los datos. Los conceptos reutilizan propiedades y
+  describen cómo cambian los hechos con el tiempo. Los estándares publicados sirven de referencia para el modelo y sus listas de códigos.
 </p>
 <p>
   Consulte <a href={localePath('/docs/design-principles/', locale)}>Principios de diseño</a> para conocer la
@@ -132,15 +131,14 @@ const { locale = defaultLocale } = Astro.props;
 
 <h2>Cómo lo adoptan los países y los programas</h2>
 <p>
-  PublicSchema es un punto de partida, no un mandato. Los países y los programas adoptan
-  las partes que se aplican a su contexto y extienden el resto en su propio espacio de
-  nombres. El esquema compartido se mantiene estable; la especificidad local se preserva.
+  Elija los términos de referencia que encajen en su intercambio y defina las extensiones locales
+  en su propio espacio de nombres. Fije la versión del perfil y pruébela con los sistemas pertinentes.
 </p>
 <ul>
-  <li><strong>Adopte los conceptos universales tal cual.</strong> Persona, Hogar, Ubicación y otros conceptos universales rara vez necesitan cambios locales. Usarlos directamente ofrece interoperabilidad sin costo adicional.</li>
-  <li><strong>Use los vocabularios cuando encajen.</strong> Los códigos ISO de países, monedas e idiomas se corresponden sin dificultad con la mayoría de los sistemas. Cuando un vocabulario de dominio (estado de inscripción, modalidad de beneficio) no cubra un código local, agréguelo en su espacio de nombres.</li>
+  <li><strong>Compare los conceptos básicos.</strong> Compruebe el significado, el alcance y los campos de Persona, Hogar y Ubicación antes de adoptarlos.</li>
+  <li><strong>Compare las listas de códigos.</strong> Compruebe la edición, la representación y los códigos incluidos. Use las correspondencias documentadas y describa sus códigos locales.</li>
   <li><strong>Extienda lo que falta.</strong> Los conceptos específicos de un país (un identificador nacional, un registro específico de gestión de casos, una categoría local de beneficio) viven en su espacio de nombres junto a los términos de PublicSchema.</li>
-  <li><strong>Proponga su inclusión en el modelo compartido.</strong> Cuando una extensión resulte útil en varios países, proponga su inclusión. El vocabulario crece a través de la adopción real, no del diseño por comité.</li>
+  <li><strong>Proponga su inclusión en el modelo compartido.</strong> Cuando una extensión resulte útil en varios países, proponga su inclusión.</li>
 </ul>
 <p>
   Consulte <a href={localePath('/docs/extension-mechanism/', locale)}>Extender PublicSchema</a>
@@ -152,10 +150,9 @@ const { locale = defaultLocale } = Astro.props;
   PublicSchema sintetiza un amplio cuerpo de trabajo previo: literatura
   sobre la prestación de servicios públicos, sistemas de código abierto
   (openIMIS, OpenSPP, OpenCRVS, MOSIP, SEMIC, GovStack) y estándares
-  internacionales (ISO, FHIR, UN M49, DCI). La IA acelera ese análisis a
-  escala; los humanos revisan cada definición, correspondencia y decisión
-  de diseño, y cada decisión arquitectónica no trivial queda registrada
-  en un registro de decisiones público. Los conceptos llevan un
+  internacionales (ISO, FHIR, UN M49, DCI). La IA ayuda
+  a analizar las fuentes. Las comparaciones publicadas documentan la evidencia disponible para cada
+  correspondencia. Las decisiones de arquitectura se registran públicamente. Los conceptos llevan un
   <a href={localePath('/docs/versioning-and-maturity/', locale)}>indicador de madurez</a>
   (borrador, uso experimental, normativo) para que los adoptantes vean
   dónde tenemos confianza y dónde los aportes de la comunidad siguen
@@ -174,13 +171,9 @@ const { locale = defaultLocale } = Astro.props;
 </p>
 <h3>Dónde estamos hoy</h3>
 <p>
-  Los conceptos, propiedades y esquemas de credenciales se publican con URIs
-  estables. Los vocabularios hacen referencia a estándares internacionales
-  (ISO, ONU, FHIR) cuando existen. Las correspondencias entre sistemas
-  cubren identidad (MOSIP), protección social (OpenSPP, openIMIS), registro
-  civil (OpenCRVS) y salud (DHIS2), junto con estándares de
-  interoperabilidad (DCI, FHIR, GovStack). El esquema aún no ha sido
-  validado en condiciones reales en un despliegue nacional.
+  El catálogo en borrador publica definiciones con URI de referencia. Las comparaciones entre
+  sistemas documentan la evidencia disponible para versiones y campos concretos. Los perfiles de
+  ejemplo muestran cómo aplicar el modelo a un intercambio o una credencial.
 </p>
 <h3>Cómo se toman las decisiones</h3>
 <ul>

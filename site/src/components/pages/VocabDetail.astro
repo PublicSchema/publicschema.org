@@ -5,7 +5,9 @@ import { useTranslations, localePath } from '../../i18n/utils';
 import { loadVocabulary } from '../../data/vocabulary';
 import { createDomainCatalog } from '../../data/domains';
 import type { Vocabulary } from '../../data/vocabulary';
-import { getSystemName } from '../../data/systems';
+import { getSystemMatching, getSystemName } from '../../data/systems';
+import MappingTable from '../MappingTable.astro';
+import StandardComparisonDetails from '../StandardComparisonDetails.astro';
 import SectionFeedback from '../SectionFeedback.astro';
 import FeedbackOrientation from '../FeedbackOrientation.astro';
 import NonNormativeBanner from '../NonNormativeBanner.astro';
@@ -162,9 +164,15 @@ const isNonNormative = vocabulary.maturity === 'draft' || vocabulary.maturity ==
       <h2>{t('vocab_detail.same_standard')}<SectionFeedback pageType="vocabulary" pageId={vocab} sectionId="same-standard" sectionLabel={t('vocab_detail.same_standard')} locale={locale} /></h2>
       <p>{t('vocab_detail.same_standard_desc_prefix')}{vocabulary.standard ? ` (${vocabulary.standard.name})` : ''} {t('vocab_detail.same_standard_desc_suffix')}</p>
       <ul>
-        {vocabulary.same_standard_systems.map((system) => (
-          <li><a href={localePath(`/systems/${system}`, locale)}><strong>{getSystemName(system)}</strong></a></li>
-        ))}
+        {vocabulary.same_standard_systems.map((system) => {
+          const comparison = getSystemMatching(system)?.standard_comparisons?.[vocab];
+          return (
+            <li>
+              <a href={localePath(`/systems/${system}`, locale)}><strong>{getSystemName(system)}</strong></a>
+              {comparison && <StandardComparisonDetails comparison={comparison} locale={locale} />}
+            </li>
+          );
+        })}
       </ul>
     </div>
   )}
@@ -175,32 +183,7 @@ const isNonNormative = vocabulary.maturity === 'draft' || vocabulary.maturity ==
       {Object.entries(vocabulary.system_mappings).map(([system, mapping]) => (
         <div style="margin-bottom: var(--space-lg);">
           <h3 id={system}><a href={localePath(`/systems/${system}`, locale)}>{getSystemName(system)}</a><SectionFeedback pageType="vocabulary" pageId={vocab} sectionId={system} sectionLabel={t('vocab_detail.system_mappings')} locale={locale} systemName={getSystemName(system)} /></h3>
-          {mapping.vocabulary_name && (
-            <p class="mapping-vocab-name">{t('vocab_detail.system_vocabulary')} <strong>{mapping.vocabulary_name}</strong></p>
-          )}
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>System code</th>
-                <th>System label</th>
-                <th>{vocabulary.id} value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mapping.values.map((v) => (
-                <tr class={v.maps_to === null ? 'unmapped-row' : ''} id={`sysmap-${system}-${v.code}`}>
-                  <td><code>{v.code}</code></td>
-                  <td data-label="System label">{v.label}</td>
-                  <td data-label={`${vocabulary.id} value`}>{v.maps_to ? (<code>{v.maps_to}</code>) : (<span class="no-mapping">{v.unmapped_reason ? v.unmapped_reason.replace(/_/g, " ") : t('vocab_detail.no_mapping')}</span>)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {mapping.unmapped_canonical && mapping.unmapped_canonical.length > 0 && (
-            <p class="unmapped-note">
-              {t('vocab_detail.not_covered_by', { system: getSystemName(system) })} {mapping.unmapped_canonical.map((code) => (<code>{code}</code>)).reduce((prev, curr) => <>{prev}, {curr}</>)}
-            </p>
-          )}
+          <MappingTable {mapping} {system} canonicalLabel={t('property_detail.value_column', { property: vocabulary.id })} {locale} />
         </div>
       ))}
     </div>

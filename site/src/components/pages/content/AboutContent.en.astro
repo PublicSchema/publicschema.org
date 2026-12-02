@@ -3,19 +3,18 @@
 ---
 <h2>What PublicSchema provides</h2>
 <p>
-  PublicSchema is an open reference model for public service data.
-  The <a href="/">homepage</a> covers the basics; this page goes deeper.
+  PublicSchema is an open draft reference model for government registries and public services.
 </p>
 <p>It provides:</p>
 <ul>
   <li><strong><a href="/concepts/">Concepts</a></strong>: semantic entities (Person, Enrollment, Payment, and others) with definitions written for policy practitioners, not developers.</li>
   <li><strong><a href="/properties/">Properties</a></strong>: named, typed fields that apply to one or more concepts. Defined once and reused, keeping definitions consistent across domains.</li>
-  <li><strong><a href="/vocab/">Vocabularies</a></strong>: controlled value sets. Where international standards exist (ISO, FHIR, UN), we reference them. Where they do not, we define a canonical set with mappings to how specific systems encode the same values.</li>
-  <li><strong>Credential schemas</strong>: JSON-LD contexts and structures for issuing concept data as <a href="https://www.w3.org/TR/vc-data-model-2.0/">Verifiable Credentials</a>, using SD-JWT VC for selective disclosure of sensitive personal data.</li>
+  <li><strong><a href="/vocab/">Vocabularies</a></strong>: controlled code lists based on published standards and documented use. Crosswalks record the system version, the strength and direction of each match, and any conditions or gaps.</li>
+  <li><strong>Exchange examples</strong> show how to select terms and constrain data for a specific purpose. Draft <a href="/docs/jsonld-vc-guide/">credential examples</a> illustrate how to represent selected claims.</li>
 </ul>
 <p>
-  Every element gets a stable URI. Everything is optional. Countries and
-  programs adopt what they need and extend what they don't.
+  Countries and programs choose terms for a specific exchange. The exchange profile states which
+  fields are required and which codes are allowed. Projects can define local extensions.
 </p>
 
 <figure class="diagram">
@@ -24,9 +23,8 @@
 
 <h2>Design principles</h2>
 <p>
-  Definitions carry semantic weight, not just structure. Properties are
-  reusable across concepts. Time-boundedness is first-class. International
-  standards are referenced, never reinvented. Nothing is mandatory.
+  Definitions explain what data means. Concepts reuse properties and model how facts change over time.
+  Published standards inform the reference model and its code lists.
 </p>
 <p>
   See <a href="/docs/design-principles/">Design Principles</a> for the full
@@ -122,16 +120,14 @@
 
 <h2>How countries and programs adopt it</h2>
 <p>
-  PublicSchema is a starting point, not a mandate. Countries and programs
-  adopt the parts that apply to their context and extend the rest in their
-  own namespace. The shared schema stays stable; local specificity is
-  preserved.
+  Choose the reference terms that fit your exchange and define any local extensions in your own
+  namespace. Pin and test the profile that implementations will use.
 </p>
 <ul>
-  <li><strong>Adopt universal concepts as-is.</strong> Person, Household, Location, and other universal concepts rarely need local changes. Using them directly gives interoperability at no cost.</li>
-  <li><strong>Use vocabularies where they fit.</strong> ISO countries, currencies, and languages map cleanly to most systems. Where a domain vocabulary (enrollment status, benefit modality) does not cover a local code, add it in your namespace.</li>
+  <li><strong>Compare core concepts.</strong> Check the meaning, scope and fields of Person, Household and Location against your deployment before adopting them.</li>
+  <li><strong>Compare code lists.</strong> Check the edition, representation and membership. Use the crosswalk evidence where it applies and document any local codes.</li>
   <li><strong>Extend what's missing.</strong> Country-specific concepts (a national identifier, a specific case management record, a local benefit category) live in your namespace alongside PublicSchema terms.</li>
-  <li><strong>Propose upstream.</strong> When an extension turns out to be useful across countries, propose it for inclusion. The vocabulary grows through real-world adoption, not committee design.</li>
+  <li><strong>Propose upstream.</strong> When an extension turns out to be useful across countries, propose it for inclusion.</li>
 </ul>
 <p>
   See <a href="/docs/extension-mechanism/">Extending PublicSchema</a> for
@@ -143,9 +139,8 @@
   PublicSchema synthesizes a large body of prior work: literature on public
   service delivery, open-source systems (openIMIS, OpenSPP, OpenCRVS, MOSIP,
   SEMIC, GovStack), and international standards (ISO, FHIR, UN M49, DCI). AI tooling
-  accelerates that analysis at scale; humans review every definition,
-  mapping, and design decision, and each non-trivial architectural choice is
-  captured as a public decision record. Concepts carry a
+  helps analyze sources. Published comparisons document the evidence available for each mapping,
+  and architectural decisions are recorded in public. Concepts carry a
   <a href="/docs/versioning-and-maturity/">maturity flag</a> (draft,
   candidate, normative) so adopters see where we are confident and where
   community input is still open.
@@ -162,12 +157,9 @@
 </p>
 <h3>Where we are now</h3>
 <p>
-  Concepts, properties, and credential schemas are published with stable URIs.
-  Vocabularies reference international standards (ISO, UN, FHIR) where they
-  exist. Cross-system mappings cover identity (MOSIP), social protection
-  (OpenSPP, openIMIS), civil registration (OpenCRVS), and health (DHIS2),
-  alongside interoperability standards (DCI, FHIR, GovStack). The schema has
-  not yet been validated against a production country deployment.
+  The draft catalogue publishes definitions with reference URIs. The system comparisons document
+  available evidence for specific versions and fields. Example exchange and credential profiles
+  show how to apply the model to a specific purpose.
 </p>
 <h3>How decisions are made</h3>
 <ul>

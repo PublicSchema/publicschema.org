@@ -1,0 +1,100 @@
+---
+import type { SystemMapping } from '../data/vocabulary';
+import { getSystemName } from '../data/systems';
+import type { Locale } from '../i18n/languages';
+import { useTranslations } from '../i18n/utils';
+
+interface Props {
+  mapping: SystemMapping;
+  system: string;
+  canonicalLabel: string;
+  locale: Locale;
+}
+
+const { mapping, system, canonicalLabel, locale } = Astro.props;
+const t = useTranslations(locale);
+const { standard, target_value_set: target } = mapping;
+const gaps = mapping.unmapped_source_values
+  ?? mapping.unmapped_canonical?.map((code) => ({ canonical_value: code, unmapped_reason: undefined }))
+  ?? [];
+const seenCodes = new Set<string | number>();
+---
+{mapping.vocabulary_name && (
+  <p class="mapping-vocab-name">{t('vocab_detail.system_vocabulary')} <strong>{mapping.vocabulary_name}</strong></p>
+)}
+{standard && (
+  <details class="mapping-provenance">
+    <summary>{t('mapping.evidence')} · {standard.version}</summary>
+    <ul>
+      <li><a href={standard.uri}>{t('mapping.upstream_source')}</a> ({standard.retrieved_at})</li>
+      {target?.system_uri && <li><code>{target.system_uri}</code></li>}
+      {target?.country_config && (
+        <li><a href={target.country_config.uri}>{target.country_config.name} {target.country_config.version}</a></li>
+      )}
+      {standard.source_sha256 && <li>SHA-256 <code>{standard.source_sha256}</code></li>}
+      {standard.artifact_notes && <li>{standard.artifact_notes}</li>}
+      <li>{standard.attribution_text} <a href={standard.license_uri}>{standard.license}</a></li>
+    </ul>
+  </details>
+)}
+{mapping.notes && <p>{mapping.notes}</p>}
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>{t('property_detail.table.system_code')}</th>
+      <th>{t('property_detail.table.system_label')}</th>
+      <th>{canonicalLabel}</th>
+      <th>{t('mapping.details')}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {mapping.values.map((row, index) => {
+      const canonical = row.canonical_value ?? row.maps_to;
+      const baseId = `sysmap-${system}-${row.code}`;
+      const rowId = seenCodes.has(row.code) ? `${baseId}-${index}` : baseId;
+      seenCodes.add(row.code);
+      return (
+        <tr class={canonical === null ? 'unmapped-row' : ''} id={rowId}>
+          <td><code>{row.code}</code></td>
+          <td data-label={t('property_detail.table.system_label')}>{row.label}</td>
+          <td data-label={canonicalLabel}>
+            {canonical === null
+              ? <span class="no-mapping">{t('vocab_detail.no_mapping')}</span>
+              : <code>{canonical}</code>}
+          </td>
+          <td data-label={t('mapping.details')}>
+            {row.quality && <strong>{t(`mapping.quality.${row.quality}`)}</strong>}
+            {row.direction && row.direction !== "unspecified" && <> · {t(`mapping.direction.${row.direction}`)}</>}
+            {row.maps_to === null && canonical !== null && <> · <strong>{t('mapping.review_required')}</strong></>}
+            {row.unmapped_reason && <div>{row.unmapped_reason.replace(/_/g, ' ')}</div>}
+            {row.note && <div>{row.note}</div>}
+            {row.condition && <div>{row.condition}</div>}
+            {row.migration_note && <div>{row.migration_note}</div>}
+            {row.maps_to !== null && row.lookup_review && (
+              <div>
+                {row.lookup_review.rationale}{' '}
+                <a href={row.lookup_review.evidence_uri}>{t('mapping.upstream_source')}</a>
+              </div>
+            )}
+          </td>
+        </tr>
+      );
+    })}
+  </tbody>
+</table>
+{gaps.length > 0 && (
+  <div class="unmapped-note">
+    <p>{t('vocab_detail.not_covered_by', { system: getSystemName(system) })}</p>
+    <ul>
+      {gaps.map((gap) => (
+        <li><code>{gap.canonical_value}</code>{gap.unmapped_reason && <> · {gap.unmapped_reason.replace(/_/g, ' ')}</>}</li>
+      ))}
+    </ul>
+  </div>
+)}
+<style>
+  .mapping-provenance {
+    margin-bottom: var(--space-md);
+    overflow-wrap: anywhere;
+  }
+</style>

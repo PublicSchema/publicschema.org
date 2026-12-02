@@ -32,21 +32,20 @@ This makes your data machine-readable. Any system that understands the PublicSch
 
 ### 2. Validate your data
 
-Use the generated JSON Schemas to validate data at runtime:
+Choose the generated schema for the record type and enable JSON Schema format checks.
 
 ```python
 import json
-import jsonschema
+from jsonschema import Draft202012Validator, FormatChecker
 
-# Load the schema for the concept you're using
-schema = json.load(open("person.schema.json"))
+with open("Person.schema.json", encoding="utf-8") as file:
+    schema = json.load(file)
 
-# Validate your data
-data = {"given_name": "Amina", "date_of_birth": "1988-03-15", "gender": "female"}
-jsonschema.validate(data, schema)
+data = {"type": "Person", "given_name": "Amina", "date_of_birth": "1988-03-15"}
+Draft202012Validator(schema, format_checker=FormatChecker()).validate(data)
 ```
 
-Schemas are available at `https://publicschema.org/schemas/{Concept}.schema.json`.
+Download [Person.schema.json](/Person.schema.json) for this example. The [manifest](/manifest.json) lists paths for other types. Install any referenced schemas in your local validator registry. The JSON Schema checks fields, code values and absolute IRI syntax, including Unicode in record IDs and links. SHACL validates the RDF graph. For a class constraint on a link, include the related node with its RDF type in the supplied graph. Use a typed focus node and the shapes selected by your profile.
 
 ### 3. Use canonical vocabulary codes
 
@@ -62,7 +61,7 @@ The `vocabulary.json` file contains the full list of vocabularies with all codes
 
 ### 4. Issue Verifiable Credentials
 
-Use PublicSchema credential types to issue SD-JWT VCs:
+The example shows the JSON claims used by the draft `EnrollmentCredential` profile. The claim schema checks structure and allowed fields. A compatible SD-JWT VC issuer signs and delivers the credential. The issuer and verifier handle signature, issuer trust, holder binding and disclosures. The manifest identifies the current `vct` and schema and lists the retained legacy contracts. Choose the contract that matches the received `vct` exactly. See the [manifest](/manifest.json).
 
 ```json
 {
@@ -71,7 +70,7 @@ Use PublicSchema credential types to issue SD-JWT VCs:
   "iat": 1706745600,
   "nbf": 1706745600,
   "exp": 1738435200,
-  "vct": "https://publicschema.org/schemas/credentials/EnrollmentCredential",
+  "vct": "https://publicschema.org/schemas/credentials/0.4.0/EnrollmentCredential",
   "_sd_alg": "sha-256",
   "cnf": {
     "jwk": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." }
@@ -92,42 +91,11 @@ Use PublicSchema credential types to issue SD-JWT VCs:
 
 ### 5. Implement selective disclosure
 
-Consult the credential type definitions in the [Selective Disclosure](/docs/selective-disclosure/) guide to determine which claims should be selectively disclosable in SD-JWT VCs. Each credential type specifies which claims are always disclosed and which are wrapped in `_sd` (revealed only when needed).
+Agree on the fields the verifier needs and the rules for disclosure. Test the disclosed claim set as well as the issuer payload. See the [Selective Disclosure guide](/docs/selective-disclosure/).
 
 ## System mapping
 
-If your system uses different field names or codes, use the `system_mappings` in vocabulary YAML files to translate. Each system entry lists its values with the original code, human-readable label, and the canonical value it maps to. For example, the gender-type vocabulary includes:
-
-```yaml
-system_mappings:
-  openimis:
-    vocabulary_name: Gender
-    values:
-      - code: "M"
-        label: Male
-        maps_to: male
-      - code: "F"
-        label: Female
-        maps_to: female
-      - code: "O"
-        label: Other
-        maps_to: other
-    unmapped_canonical: [not_stated]
-  dci:
-    vocabulary_name: GenderCode
-    values:
-      - code: "1"
-        label: Male
-        maps_to: male
-      - code: "2"
-        label: Female
-        maps_to: female
-      - code: "0"
-        label: Not stated
-        maps_to: not_stated
-```
-
-The `unmapped_canonical` list shows which PublicSchema values have no equivalent in that system, making gaps explicit in both directions. See [Mapping Example](/docs/mapping-example/) for a full walkthrough.
+The vocabulary download includes versioned value crosswalks. An automatic `maps_to` requires a reviewed exact match for the stated source version and explicit permission in the external-to-PublicSchema direction. Other rows retain their candidates, caveats and gaps. A common standard alone cannot establish compatible code formats or equivalent coverage. See the [mapping guide](/handbook/map-existing-systems/).
 
 ## Available artifacts
 
@@ -138,18 +106,19 @@ The `unmapped_canonical` list shows which PublicSchema values have no equivalent
 | Full Vocabulary (Turtle) | [`/v/draft/publicschema.ttl`](/v/draft/publicschema.ttl) | Complete vocabulary as RDF/Turtle |
 | SHACL Shapes | [`/v/draft/publicschema.shacl.ttl`](/v/draft/publicschema.shacl.ttl) | Validation shapes for all concepts |
 | Vocabulary JSON | [`/vocabulary.json`](/vocabulary.json) | Full vocabulary with all concepts, properties, vocabularies |
-| Concept Schemas | `/schemas/{Concept}.schema.json` | JSON Schema per concept |
-| Credential Schemas | `/schemas/credentials/{Type}.schema.json` | SD-JWT VC JSON Schema per credential type |
+| Concept Schemas | `/{Concept}.schema.json` | JSON Schema per concept, with a domain path where applicable |
+| Credential schemas | `/schemas/credentials/{version}/{Type}.schema.json` | Draft JSON claim contracts. The manifest lists the current and legacy identifiers and downloads. |
+| LinkML source | [`/linkml-source.zip`](/linkml-source.zip) | Relative import closure for the draft source model |
 
 ## schema.org interoperability
 
-PublicSchema declares equivalences with schema.org for overlapping properties. The JSON-LD context includes camelCase aliases:
+The JSON-LD context accepts selected camelCase aliases for overlapping properties.
 
 - `given_name` and `givenName` both resolve to `https://publicschema.org/given_name`
 - `date_of_birth` and `birthDate` both resolve to `https://publicschema.org/date_of_birth`
 - `start_date` and `startDate` both resolve to `https://publicschema.org/start_date`
 
-Use whichever naming convention your system prefers. Both are valid in the context.
+Use one spelling per field in each JSON record.
 
 ## `@vocab` fallback behavior
 
@@ -159,7 +128,7 @@ JSON-LD processors will not flag this. To catch typos and undeclared properties,
 
 ## schema.org `alternateName` mapping
 
-The PublicSchema property `preferred_name` maps to schema.org's `alternateName` as a `broadMatch`, not an `exactMatch`. schema.org's `alternateName` covers any alternate name (nicknames, former names, abbreviations), while `preferred_name` is specifically the name the person prefers to be addressed by. If your system uses `alternateName` from schema.org, be aware that it is semantically broader.
+Use `preferred_name` when the source identifies the name the person wishes to be called. Schema.org `alternateName` includes other aliases, such as a former name or abbreviation. Verify its intended meaning before mapping the field. For a 0.3.0 document, preserve its original expansion by using the [archived context](/ctx/0.3.0.jsonld).
 
 ## Extending PublicSchema
 

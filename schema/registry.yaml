@@ -160,6 +160,8 @@ classes:
     - identifier_issuer
     - start_date
     - end_date
+    - recorded_at
+    - evidence_assertions
     status: bibo:draft
     annotations:
       label_es: Asignación de identificador

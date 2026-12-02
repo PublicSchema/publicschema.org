@@ -6,8 +6,11 @@ artifacts are written.
 """
 
 import json
+from zipfile import ZipFile
 
 import pytest
+from jsonschema import Draft202012Validator
+from referencing import Registry
 
 from build.build import build_vocabulary, write_outputs
 from tests.conftest import SCHEMA_DIR
@@ -35,16 +38,16 @@ class TestManifestStructure:
         assert expected == set(manifest.keys())
 
     def test_meta_fields(self, manifest):
-        """Manifest meta fields match _meta.yaml values."""
+        """Manifest meta fields match canonical LinkML values."""
         assert manifest["name"] == "PublicSchema"
-        assert manifest["version"] == "0.3.0"
+        assert manifest["version"] == "0.4.0"
         assert manifest["maturity"] == "draft"
         assert manifest["base_uri"] == "https://publicschema.org/"
 
     def test_artifacts_keys(self, manifest):
         """Artifacts section lists the global artifact URLs."""
         artifacts = manifest["artifacts"]
-        expected = {"context", "vocabulary", "turtle", "jsonld", "shacl"}
+        expected = {"context", "vocabulary", "turtle", "jsonld", "shacl", "linkml_source"}
         assert expected == set(artifacts.keys())
 
     def test_artifacts_are_paths(self, manifest):
@@ -119,6 +122,12 @@ class TestManifestPathCorrectness:
         manifest = json.loads((dist_dir / "manifest.json").read_text())
         return dist_dir, manifest, result
 
+    def test_linkml_source_bundle_contains_the_current_composite(self, dist_with_manifest):
+        dist_dir, manifest, _ = dist_with_manifest
+        assert manifest["artifacts"]["linkml_source"] == "/linkml-source.zip"
+        with ZipFile(dist_dir / "linkml-source.zip") as bundle:
+            assert bundle.read("publicschema.yaml") == (SCHEMA_DIR / "publicschema.yaml").read_bytes()
+
     def test_concept_schema_files_exist(self, dist_with_manifest):
         """Every concept schema path in the manifest corresponds to a real file."""
         dist_dir, manifest, _ = dist_with_manifest
@@ -161,6 +170,40 @@ class TestManifestPathCorrectness:
             assert (dist_dir / schema_rel).exists(), (
                 f"Credential {cred_id} schema file missing: {schema_rel}"
             )
+
+    def test_manifest_distinguishes_legacy_and_versioned_credential_contracts(self, dist_with_manifest):
+        dist_dir, manifest, _ = dist_with_manifest
+        claims_root = "/schemas/credentials"
+        for kind, entry in manifest["credentials"].items():
+            assert entry["schema"] == f"{claims_root}/0.4.0/{kind}.schema.json"
+            assert entry["vct"] == f"https://publicschema.org{claims_root}/0.4.0/{kind}"
+            assert entry["legacy"] == [{
+                "version": "0.3.0",
+                "schema": f"{claims_root}/{kind}.schema.json",
+                "vct": f"https://publicschema.org{claims_root}/{kind}",
+            }]
+            for contract in (entry, *entry["legacy"]):
+                schema = json.loads((dist_dir / contract["schema"].lstrip("/")).read_text())
+                assert schema["$id"] == "https://publicschema.org" + contract["schema"]
+                assert schema["properties"]["vct"]["const"] == contract["vct"]
+
+    def test_legacy_identity_contract_still_resolves_its_historical_subject_shape(self, dist_with_manifest):
+        dist_dir, manifest, _ = dist_with_manifest
+        entry = manifest["credentials"]["IdentityCredential"]
+        legacy, = entry["legacy"]
+        archived = json.loads((dist_dir / legacy["schema"].lstrip("/")).read_text())
+        current = json.loads((dist_dir / entry["schema"].lstrip("/")).read_text())
+        data = {
+            "iss": "did:web:issuer.example",
+            "iat": 1700000000,
+            "credentialSubject": {
+                "given_name": "Example",
+                "pregnancy_status": "pregnant",
+                "identifiers": [{"identifier_value": "synthetic-id"}],
+            },
+        }
+        Draft202012Validator(archived, registry=Registry()).validate({**data, "vct": legacy["vct"]})
+        assert not Draft202012Validator(current, registry=Registry()).is_valid({**data, "vct": entry["vct"]})
 
     def test_domain_concept_has_domain_jsonld_path(self, dist_with_manifest):
         """Domain-specific concepts have domain segment in their jsonld path."""

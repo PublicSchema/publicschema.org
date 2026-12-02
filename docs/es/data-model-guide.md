@@ -58,7 +58,7 @@ Esto le proporciona un documento de referencia autocontenido para cada concepto.
 
 ## Paso 2: Revise las propiedades de cada concepto
 
-Para cada concepto, revise la lista de propiedades y decida cuáles necesita su sistema. PublicSchema es descriptivo, no normativo: todo es opcional. Adopte las propiedades que sean relevantes para su caso de uso.
+Para cada concepto, revise la lista de propiedades y decida qué campos necesita su caso de uso. Documente en el perfil de intercambio los campos obligatorios, las reglas de validación y los datos que el destinatario está autorizado a recibir.
 
 Para cada propiedad que adopte, alinee en:
 

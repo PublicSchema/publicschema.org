@@ -6,16 +6,20 @@ source_value_set:
 target_value_set:
   id: PaymentStatusCodes
   source_id: fhir_r4
+  system_uri: http://terminology.hl7.org/CodeSystem/paymentstatus
 pairs:
-- source_value: paid
+- source_value: null
   target_value: paid
-  quality: exact
+  quality: unmapped
   target_label: Paid
+  unmapped_reason: FHIR paid records dispatch. It supplies no evidence of receipt by the payee.
 - source_value: paid
   target_value: cleared
-  quality: exact
+  quality: close
+  direction: external_to_publicschema
   target_label: Cleared
-  migration_note: 'Also set is_reconciled: true. Reconciliation is modeled separately from payment lifecycle state.'
+  note: FHIR cleared indicates receipt by the payee. Use PublicSchema paid only after confirming that the payee is the beneficiary.
+  migration_note: Set is_reconciled only if independent reconciliation evidence is available.
 - source_value: partial
   target_value: null
   quality: unmapped
@@ -48,3 +52,4 @@ standard:
   redistribution: permitted under CC0-1.0 (no restrictions)
   retrieved_at: "2026-05-12"
   source_sha256: 8cdb1927bb04494abdcb320a7d7f3090112f9792210b84deab905559de2b8ca8
+notes: FHIR R4 PaymentNotice.paymentStatus has an example binding. Apply these rows only to codes from the listed HL7 code system.

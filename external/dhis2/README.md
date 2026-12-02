@@ -52,7 +52,7 @@ Current pinned version: `stable-2-42-4` on `play.im.dhis2.org`.
 
 DHIS2 is a platform. Most domain vocabularies (gender, marital status, occupation, education levels, identifier types, facility types) are configured per-deployment as TrackedEntityAttributes bound to option sets, not as fixed core enums. The option sets captured in `extracted/option-sets.json` and surfaced in `extracted/enums.json` are demo content. The demo's `Gender` option set has only Male/Female; `Civil status` has only 2 values. Production deployments configure richer vocabularies.
 
-The value mappings in `matching.yaml` and in `schema/vocabularies/*.yaml system_mappings.dhis2` are anchored to:
+The value mappings in `matching.yaml` and in `schema/value_crosswalks/*--dhis2.yaml` are anchored to:
 
 - Core OpenAPI enums (stable across deployments): `EnrollmentStatus`, `EventStatus`, `ProgramType`, `ValueType`, `FeatureType`, `AccessLevel`, `RelationshipEntity`.
 - Demo option sets (instance-specific): `Gender`, `Civil status`.
@@ -61,10 +61,7 @@ Use the OpenAPI-enum mappings with medium confidence; use the option-set mapping
 
 ## Vocabulary-mapping truth
 
-The build-time truth for vocabulary value mappings lives in:
-
-- `schema/vocabularies/gender-type.yaml` — `system_mappings.dhis2`
-- `schema/vocabularies/marital-status.yaml` — `system_mappings.dhis2`
-- `schema/vocabularies/sp/enrollment-status.yaml` — `system_mappings.dhis2`
-
-The `matches:` entries in this directory's `matching.yaml` are the editorial prose version. They must agree with the vocabulary files above; the vocabulary files drive the build.
+The authored value crosswalks in `schema/value_crosswalks/*--dhis2.yaml` drive the published tables.
+The `matches:` entries in `matching.yaml` summarize the comparison. For enrollment status, review
+how the deployed program records benefit delivery, completion, cancellation and exit reason before
+choosing a PublicSchema candidate.

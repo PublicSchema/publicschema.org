@@ -10,11 +10,13 @@ pairs:
 - source_value: owned_with_title
   target_value: '1'
   quality: broad
+  direction: publicschema_to_external
   target_label: Owned (purchased/inherited)
   note: LSMS-ISA does not distinguish titled from untitled ownership, so the target is broader than either ownership value.
 - source_value: owned_without_title
   target_value: '1'
   quality: broad
+  direction: publicschema_to_external
   target_label: Owned (purchased/inherited)
   note: LSMS-ISA does not distinguish titled from untitled ownership, so the target is broader than either ownership value.
 - source_value: rented

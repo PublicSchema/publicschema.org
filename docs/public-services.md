@@ -140,3 +140,28 @@ disclosure and enforceable transition rules remain explicit deployment decisions
 
 The choice of native boundaries and the rejected alternatives are recorded in
 [ADR-022](../decisions/022-public-services-and-administrative-history.md).
+
+
+## Validation and event boundaries
+
+The catalogue supplies reusable descriptions, not a universal administrative procedure.
+`Event` classifies occurrences. It does not supply common time, actor or subject predicates
+for a generic timeline. A consumer must use the concrete subtype's occurrence, effective and
+recording fields or an explicitly documented projection. A decision's `effective_at` and
+`recorded_at` are not interchangeable with its `decision_date`.
+
+The executable conformance target here is `SyntheticPermitJourneyProfileV1`, with the complete
+local graph in `examples/public-services/records.json` and the trusted sidecar configuration in
+`examples/public-services/profile.json`. It checks required submission fields, resolved subject
+types, dates, representation scope and evidence association. The general vocabulary permits
+partial descriptions and does not enforce those journey rules. A nested `EvidenceAssertion`
+must name the enclosing assertion through `assertion_uri` in this profile. Citing it does not
+verify its content or establish that a mutable source URI still serves the same version.
+
+Social-protection `Enrollment` now identifies continuing participation, rather than an
+occurrence. Its optional status summaries are qualified by the exchange profile's as-of
+selection rule. [Native model migration](native-model-migration.md) documents the removed
+`Enrollment` to `Event` inference, additive status assertions and compatibility limits. The
+separate [synthetic social-protection profile](../examples/social-protection-exchange/README.md)
+checks a decision-to-enrollment handoff for a Person or Household, without making those local
+eligibility and disclosure rules universal.

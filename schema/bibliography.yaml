@@ -1433,7 +1433,7 @@ classes:
       access: open
       status: active
       version: v2.1.1
-      informs_json: '{"concepts": ["Identifier", "Party", "Person"], "properties": ["country_of_birth", "date_of_birth", "date_of_death", "domicile", "email_address", "family_name", "family_name_at_birth", "gender", "given_name", "given_name_at_birth", "identifier_scheme_id", "identifier_scheme_name", "identifier_value", "issue_date", "issuing_authority", "matronymic_name", "name", "nationality", "patronymic_name", "phone_number", "place_of_usual_residence", "preferred_name", "sex"], "vocabularies": ["gender-type", "sex"]}'
+      informs_json: '{"concepts": ["Identifier", "Party", "Person"], "properties": ["country_of_birth", "date_of_birth", "date_of_birth_known", "date_of_death", "date_of_death_known", "domicile", "email_address", "family_name", "family_name_at_birth", "gender", "given_name", "given_name_at_birth", "identifier_scheme_id", "identifier_scheme_name", "identifier_value", "issue_date", "issuing_authority", "matronymic_name", "name", "nationality", "patronymic_name", "phone_number", "place_of_usual_residence", "preferred_name", "sex"], "vocabularies": ["gender-type", "sex"]}'
   SemicCorePublicEventCitation:
     class_uri: publicschema:Citation/semic-core-public-event
     is_a: Citation
@@ -1753,7 +1753,7 @@ classes:
       version: Recommendation 30 April 2013
       note: 'Sections 3.1 (wasAttributedTo, wasDerivedFrom), 3.2 and 3.3: entities, activities, delegation
         and qualified influence.'
-      informs_json: '{"concepts": ["Agent", "EvidenceAssertion", "Organization", "RecordLifecycleEvent", "RepresentationRole", "SoftwareAgent", "SubjectMatchAssertion"], "properties": ["assertion_authority", "source_records"], "vocabularies": ["evidence-role"]}'
+      informs_json: '{"concepts": ["Agent", "EvidenceAssertion", "Organization", "RecordLifecycleEvent", "RepresentationRole", "SoftwareAgent", "SubjectMatchAssertion", "sp/EnrollmentStatusAssertion"], "properties": ["assertion_authority", "source_records"], "vocabularies": ["evidence-role"]}'
   W3cRdfc10Citation:
     class_uri: publicschema:Citation/w3c-rdfc-1-0
     is_a: Citation

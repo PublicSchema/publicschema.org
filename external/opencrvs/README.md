@@ -8,11 +8,11 @@ Vocabulary and concept mapping between PublicSchema v2 and [OpenCRVS](https://gi
 - `repo/`: shallow clone of `opencrvs-core` (gitignored at repo root). The v2 event-service types are in `packages/commons/src/events/`.
 - `repo-farajaland/`: shallow clone of the Farajaland reference country config (gitignored). Farajaland is the canonical example of a v2 country configuration, used to illustrate how birth and death events are defined.
 
-PublicSchema-side value mappings (canonical codes to external codes) live on vocabulary YAMLs under `schema/vocabularies/*.yaml system_mappings.opencrvs`. The `matching.yaml` here is the editorial prose companion: prose notes, gaps, confidence levels, and citations back to v2 core types or Farajaland.
+The authored value crosswalks are in `schema/value_crosswalks/`. Each crosswalk records its source, release, direction, match quality and caveats. The `matching.yaml` records integration notes, gaps and links to the core types or example country configuration.
 
 ## Mapping target: v2 event service
 
-`matching.yaml` targets the **v2 event service** exclusively. The v1 GraphQL mapping has been dropped (v1 is superseded; consult git history for the v1 mapping).
+The integration targets the **v2 event service**. The two published value crosswalks reference [OpenCRVS v2.0.0 EventStatus](https://github.com/opencrvs/opencrvs-core/blob/d244255356082c3b54fd5f7455e9a8b8d7a71d50/packages/commons/src/events/EventMetadata.ts) and the [Farajaland v2.0.0 event configuration](https://github.com/opencrvs/opencrvs-farajaland/blob/61f45d7ca1c48975c8f5e8bfba6d1f597e910444/src/events/index.ts). Historical GraphQL mappings are available in Git history.
 
 Rationale: OpenCRVS v2 is a near-total rewrite. The v1 `packages/gateway` GraphQL server proxied a FHIR-MongoDB backend and exposed typed domain fields (`BirthRegistration.child`, `DeathRegistration.deceased`, etc.). V2 replaces this with a generic event log built on PostgreSQL + Elasticsearch, with tRPC/OpenAPI at the API layer. V1 type definitions have been removed from the codebase; the `packages/client/src/tests/schema.graphql` anchor no longer exists.
 
@@ -47,7 +47,7 @@ These concepts have clean mappings to v2 core types:
 | `Certificate` | `PrintCertificateAction` (carries `content.templateId`) | `packages/commons/src/events/ActionDocument.ts` |
 | `crvs/registration-status` | `EventStatus` (5 values) | `packages/commons/src/events/EventMetadata.ts` |
 
-`EventStatus` maps to `crvs/registration-status` more cleanly than v1 `RegStatus` did: the v2 model collapses 10 workflow states into 5 semantic statuses by separating status from audit granularity (which lives in `ActionType`).
+`REGISTERED` maps to `registered`. A `CREATED` draft or a `NOTIFIED` event may precede declaration to the registrar. Check the event history and the local registration process for the other statuses.
 
 ## Country-configured mappings (surface: country_config)
 
@@ -55,11 +55,13 @@ These concepts have no fixed canonical type in v2 core; the Farajaland country c
 
 | PublicSchema concept/vocab | V2 pattern |
 |---|---|
-| `Birth`, `Death`, `Marriage` | `EventDocument.type = "BIRTH"/"DEATH"/"MARRIAGE"` (country-configured string) |
+| `Birth`, `Death`, `Marriage` | Country-configured `EventDocument.type`. The pinned Farajaland v2.0.0 configuration enables `birth` and `death`. |
 | `Person`, `Parent` | Declaration form fields in EventConfig; no dedicated type |
 | `Location` | Location service (separate from events); UUID reference in EventDocument |
 | `crvs/birth-type`, `crvs/birth-attendant`, etc. | SELECT fields in EventConfig.declaration; country-defined options |
 | `crvs/civil-status-record-type` | `EventDocument.type` (free string) |
+
+A sex or administrative-gender crosswalk requires the deployed field definition, code list and configuration version. For fee payments, use evidence from the payment system.
 
 The following CRVS concepts have no OpenCRVS v2 or Farajaland equivalent and are in `no_match`: `FetalDeath`, `MarriageTermination`, `Adoption`, `Legitimation`, `CivilStatusAnnotation`, `FamilyRegister`.
 
@@ -74,6 +76,4 @@ git clone --depth 1 --branch develop https://github.com/opencrvs/opencrvs-faraja
 
 ## Cross-references with the schema
 
-Concept and vocabulary YAMLs in `schema/` that have `external_equivalents.opencrvs` entries carry URIs pointing at the v2 core files (`packages/commons/src/events/*.ts#Symbol`) or at Farajaland files (`src/events/birth/index.ts#birthEvent`). These URIs are emitted as RDF match triples in `dist/` by the build pipeline.
-
-The `system_mappings.opencrvs` blocks on vocabulary YAMLs drive the value-level code mappings and are separate from `matching.yaml`.
+The LinkML schema links to OpenCRVS implementation files for integration reference. The generated system and vocabulary pages use `matching.yaml` and the authored crosswalks for mappings and provenance.

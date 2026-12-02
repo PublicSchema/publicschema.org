@@ -55,8 +55,18 @@ def test_nested_imports_resolve_from_their_module_and_cycles_terminate(tmp_path,
     write_schema("nested/domain.yaml", imports=["types", "../publicschema"], classes={"Record": {"slots": ["code"]}})
     write_schema("nested/types.yaml", slots={"code": {"range": "Code"}}, enums={"Code": {"permissible_values": {"one": {}}}})
     write_schema("types.yaml", slots={"ambient_code": {}})
-    write_schema("external/upstream.yaml", classes={"UpstreamClass": {}}, enums={"UpstreamEnum": {}})
-    write_schema("publicschema-extensions.yaml", classes={"ExternalAlignment": {}}, enums={"MatchStrength": {}})
+    write_schema(
+        "external/upstream.yaml",
+        id="https://publicschema.org/linkml/external/upstream",
+        classes={"UpstreamClass": {}},
+        enums={"UpstreamEnum": {}},
+    )
+    write_schema(
+        "publicschema-extensions.yaml",
+        id="https://publicschema.org/linkml/extensions",
+        classes={"ExternalAlignment": {}},
+        enums={"MatchStrength": {}},
+    )
 
     result = load_raw_from_linkml(tmp_path)
 

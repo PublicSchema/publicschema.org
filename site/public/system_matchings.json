@@ -254,7 +254,7 @@
             "dhis2_field": "status",
             "target_concept": "sp/Enrollment",
             "target_property": "status",
-            "notes": "EnrollmentStatus (ACTIVE, COMPLETED, CANCELLED) value-mapped via sp/enrollment-status system_mappings."
+            "notes": "The sp/enrollment-status crosswalk lists candidates and the evidence required to interpret DHIS2 states."
           },
           {
             "dhis2_field": "orgUnit",
@@ -1256,6 +1256,18 @@
     ],
     "no_match": [
       {
+        "v2_vocabulary": "sex",
+        "reason": "V2 core leaves sex fields to country configurations. Farajaland v2.0.0 uses child.gender for the child's sex. Check the field purpose, accepted codes, and deployment version before mapping."
+      },
+      {
+        "v2_vocabulary": "gender-type",
+        "reason": "V2 core leaves declaration fields to each deployment. A field for administrative gender requires its own mapping against that deployment's configuration."
+      },
+      {
+        "v2_vocabulary": "payment-status",
+        "reason": "The V2 event service does not model fee payments. Consult the payment system for settlement status and reconciliation evidence."
+      },
+      {
         "v2_concept": "FetalDeath",
         "reason": "Not modelled as a distinct event type in v2 core. A country config could define a fetal death event; the Farajaland reference config does not. No fixed v2 core equivalent.\n"
       },
@@ -1463,6 +1475,40 @@
         "v2_vocabulary": "region",
         "reason": "No OpenSPP vocabulary for UN M49 geographic regions. Country selection uses ISO 3166-1; regional groupings are not exposed as a controlled vocabulary."
       }
-    ]
+    ],
+    "standard_comparisons": {
+      "country": {
+        "standard": "ISO 3166-1",
+        "publicschema_representation": "Lowercase alpha-2 catalogue codes",
+        "external_representation": "Uppercase alpha-2 codes (2024 snapshot)",
+        "set_relation": "Different case and additional OpenSPP codes",
+        "notes": "OpenSPP adds XA, XK and ZZ for statelessness, Kosovo and unknown country. Check membership and case before conversion.",
+        "external_source": "spp_vocabulary/data/vocabulary_country.xml"
+      },
+      "currency": {
+        "standard": "ISO 4217",
+        "publicschema_representation": "Lowercase alphabetic catalogue codes from the SIX list",
+        "external_representation": "Uppercase alphabetic codes (2024 snapshot)",
+        "set_relation": "Membership varies by snapshot",
+        "notes": "Compare the code lists used by each deployment, including their treatment of withdrawn currencies.",
+        "external_source": "spp_vocabulary/data/vocabulary_currency.xml"
+      },
+      "language": {
+        "standard": "ISO 639 language codes",
+        "publicschema_representation": "ISO 639:2023 Set 3, three-letter codes",
+        "external_representation": "Set 1 two-letter codes plus sgn, und and zxx (2024 snapshot)",
+        "set_relation": "Different representations requiring conversion",
+        "notes": "English is en in OpenSPP and eng in PublicSchema. Both have und and zxx. Check how a deployment represents sign languages.",
+        "external_source": "spp_vocabulary/data/vocabulary_language.xml"
+      },
+      "occupation": {
+        "standard": "ISCO-08 (2008)",
+        "publicschema_representation": "Major, sub-major, minor and unit group codes",
+        "external_representation": "Major and sub-major groups only by default",
+        "set_relation": "Partial coverage of ISCO-08 levels",
+        "notes": "OpenSPP ships 53 group codes. Check local extensions before converting three- or four-digit codes.",
+        "external_source": "spp_vocabulary/data/vocabulary_occupation.xml"
+      }
+    }
   }
 }

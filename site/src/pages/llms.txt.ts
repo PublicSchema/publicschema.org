@@ -12,11 +12,11 @@ export function GET() {
 
   lines.push('# PublicSchema');
   lines.push('');
-  lines.push('> Common definitions for public service delivery. An open, composable vocabulary of concepts and properties for public services. Think schema.org, but for public service delivery.');
+  lines.push('> An open draft reference model for government registries and public services.');
   lines.push('');
-  lines.push('PublicSchema provides shared definitions so that programs serving the same people can coordinate, share data, and interoperate. It defines concepts (Person, Household, Enrollment, etc.), their properties, and controlled vocabularies with value-level mappings across 6 major systems (OpenSPP, openIMIS, DCI, DHIS2, FHIR R4, OpenCRVS).');
+  lines.push('PublicSchema defines concepts such as Person, Household and Enrollment, plus properties and controlled code lists. Published crosswalks document the system version, direction, match quality and caveats where evidence is available.');
   lines.push('');
-  lines.push('Everything is optional and descriptive, not prescriptive. Systems adopt what they need.');
+  lines.push('Adopters select terms for a specific exchange. A versioned profile defines the required fields, allowed codes and validation rules. Draft credential examples illustrate selected claims.');
   lines.push('');
 
   lines.push('## Concepts');

@@ -1,0 +1,19 @@
+---
+import type { StandardComparison } from '../data/systems';
+import type { Locale } from '../i18n/languages';
+import { useTranslations } from '../i18n/utils';
+
+interface Props {
+  comparison: StandardComparison;
+  locale: Locale;
+}
+
+const { comparison, locale } = Astro.props;
+const t = useTranslations(locale);
+---
+<p>
+  <strong>{comparison.standard}</strong><br />
+  PublicSchema · {comparison.publicschema_representation}<br />
+  {t('mapping.system_codes')} · {comparison.external_representation}<br />
+  {comparison.set_relation}{comparison.notes && <>. {comparison.notes}</>}
+</p>

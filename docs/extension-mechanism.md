@@ -1,98 +1,42 @@
 # Extending PublicSchema
 
-## Principles
+## Define an exchange profile
 
-PublicSchema is descriptive, not prescriptive. Systems adopt the concepts, properties, and vocabularies that apply to them. When a system needs something PublicSchema does not provide, they extend it using their own namespace.
+Start from the data the receiver needs for a specific task. Reuse terms that carry the intended meaning. The profile chooses required fields, code sets, record boundaries and evidence rules. Publish its definition and validation artifacts together with positive and negative examples.
 
-JSON-LD makes this straightforward: any term not in the PublicSchema context can be defined in an additional context.
+Download the [LinkML source archive](/linkml-source.zip), unpack it in `publicschema/` next to your schema and pin the archive digest. The following LinkML profile specializes `PublicService`, requires its existing `name` slot and adds a local `intake_route` field. The `class_uri` and `slot_uri` establish ownership of the local terms.
 
-## How to extend
-
-### Adding custom properties to a PublicSchema concept
-
-Use a second `@context` entry with your own namespace:
-
-```json
-{
-  "@context": [
-    "https://publicschema.org/ctx/draft.jsonld",
-    {
-      "myorg": "https://data.myorg.gov/ns/",
-      "beneficiary_category": "myorg:beneficiary_category",
-      "proxy_score_v2": "myorg:proxy_score_v2"
-    }
-  ],
-  "type": "Person",
-  "given_name": "Amina",
-  "family_name": "Diallo",
-  "beneficiary_category": "ultra_poor",
-  "proxy_score_v2": 23.7
-}
+```yaml
+id: https://services.example/profile/permit-catalogue
+name: permit-catalogue
+prefixes:
+  local: https://services.example/terms/
+default_prefix: local
+imports:
+  - publicschema/publicschema
+classes:
+  PermitCatalogueEntry:
+    class_uri: local:PermitCatalogueEntry
+    is_a: PublicService
+    slots: [intake_route]
+    slot_usage:
+      name:
+        required: true
+slots:
+  intake_route:
+    slot_uri: local:intake_route
+    range: string
+    required: true
 ```
 
-PublicSchema terms (`given_name`, `family_name`) resolve to PublicSchema URIs. Your custom terms (`beneficiary_category`, `proxy_score_v2`) resolve to your namespace. Both coexist cleanly. Leave a numeric term uncoerced, as PublicSchema does: JSON-LD writes `23.7` in double form (`2.37E1`), so an `xsd:decimal` coercion would produce an invalid decimal literal.
+Use the profile's schema to validate JSON. If you also exchange RDF, publish a context that expands the local terms and a shapes graph targeting the agreed record classes. A context defines the IRI of `intake_route`. Its validation rule belongs in the profile. Combining independent closed SHACL shapes targeting the same node makes each shape's permitted property list apply. Validate with the selected profile shapes and include typed target nodes for linked values that the shapes constrain. [LinkML imports](https://linkml.io/linkml/schemas/imports.html), [SHACL closed shapes](https://www.w3.org/TR/shacl/#ClosedConstraintComponent).
 
-### Adding custom vocabulary values
+Use a distinct name and IRI for each local declaration. Refine an inherited slot with `slot_usage` on the local class. Native LinkML generators can reject redefining an imported name. Use native LinkML tools to build your profile. The PublicSchema site build serves the reference catalogue.
 
-If a PublicSchema vocabulary does not cover your system's codes, extend it:
+## Keep local codes scoped
 
-```json
-{
-  "@context": [
-    "https://publicschema.org/ctx/draft.jsonld",
-    {
-      "myorg": "https://data.myorg.gov/ns/"
-    }
-  ],
-  "type": "Enrollment",
-  "beneficiary": "...",
-  "program_ref": "...",
-  "enrollment_status": "myorg:waitlisted"
-}
-```
+Code slots such as `enrollment_status` take strings from an agreed set. The string `myorg:waitlisted` is still a literal when placed in a code slot. Preserve an unmatched code in a dedicated local field using `CodedValue` with `code_value` and `code_scheme`, or publish a local code slot with a profile-defined binding. Emit the PublicSchema value when a reviewed directional crosswalk supports it.
 
-The verifier sees that `enrollment_status` has a value from your namespace, not from PublicSchema's canonical set. They can choose to accept it, map it to a canonical value, or flag it for review.
+## Scope credential extensions separately
 
-### Adding entirely new concepts
-
-Define your concept in your own namespace:
-
-```json
-{
-  "@context": [
-    "https://publicschema.org/ctx/draft.jsonld",
-    {
-      "myorg": "https://data.myorg.gov/ns/",
-      "CaseManagementRecord": "myorg:CaseManagementRecord",
-      "case_worker": {"@id": "myorg:case_worker", "@type": "@id"},
-      "case_notes": "myorg:case_notes"
-    }
-  ],
-  "type": "CaseManagementRecord",
-  "beneficiary": "did:web:example.gov/persons/123",
-  "case_worker": "did:web:example.gov/staff/456",
-  "case_notes": "Follow-up visit scheduled for 2025-04-15"
-}
-```
-
-Note that `beneficiary` still resolves to the PublicSchema definition, even though it's used on a custom concept. Reuse PublicSchema terms where they apply.
-
-## Rules of thumb
-
-1. **Reuse before inventing.** Check PublicSchema's property list before defining a custom property. If a property exists with the right semantics, use it.
-
-2. **Namespace your extensions.** Never define a bare term that could collide with a future PublicSchema addition. Always use a namespace prefix (`myorg:custom_field`).
-
-3. **Document your extensions.** Publish your extended context at a stable URL so other systems can understand your data.
-
-4. **Propose upstream.** If your extension turns out to be useful across multiple systems, propose it for inclusion in PublicSchema. The vocabulary grows through real-world usage, not committee design.
-
-## For credential issuers
-
-When issuing a Verifiable Credential that uses extensions:
-
-- List your context URL after the PublicSchema context in the `@context` array
-- Use the PublicSchema credential type (e.g., `EnrollmentCredential`) plus your own type if needed
-- Extended properties follow the same sensitivity guidelines: annotate them as `standard`, `sensitive`, or `restricted` (see [Schema Design: Sensitivity annotations](../schema-design/#9-sensitivity-annotations))
-
-Verifiers who understand your context will process the extensions. Verifiers who don't will still understand all the PublicSchema terms.
+The draft credential schemas allow selected claims. An extension that discloses more data needs its own credential profile, field allowlist and verifier agreement. The [claim and disclosure guide](/docs/selective-disclosure/) describes the current examples.

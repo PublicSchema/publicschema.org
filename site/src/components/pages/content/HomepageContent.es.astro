@@ -23,12 +23,10 @@ const {
   <div class="h3-hero-inner">
     <h1><span class="h3-hero-public">Public</span>Schema</h1>
     <p class="h3-hero-lead">
-      Los sistemas gubernamentales llevan registros sobre las mismas personas,
-      lugares, organizaciones y bienes. PublicSchema les da un lenguaje común:
-      definiciones consensuadas para conceptos, campos y códigos de valores,
-      desde el registro civil y la protección social hasta la tierra, la
-      agricultura y los impuestos. Empiece aquí; adáptelo y extiéndalo según el
-      contexto de su país.
+      Un modelo de referencia abierto, en borrador, para los registros públicos y los
+      servicios públicos. PublicSchema define conceptos, campos y códigos para el
+      registro civil, la protección social, la tierra, la agricultura y los impuestos.
+      Úselo para diseñar y probar un intercambio concreto en su contexto.
     </p>
     <div class="h3-hero-cta">
       <a href="#domains" class="btn btn-primary">Explorar los dominios</a>
@@ -147,15 +145,14 @@ const {
       </svg>
       <div class="h3-diagram-label">
         <strong>Con definiciones compartidas</strong>
-        Cada sistema realiza su mapeo una sola vez hacia el vocabulario compartido
+        Cada sistema establece sus correspondencias con una referencia común.
       </div>
     </div>
   </div>
 
   <p>
-    PublicSchema no prescribe qué representación es la correcta. Le ofrece un punto
-    de referencia común para ver las diferencias, decidir qué se adapta a su contexto
-    y extenderlo donde su contexto lo necesite. Adopte lo que funcione; deje el resto.
+    Compare cómo representa cada sistema la misma información. Elija los términos que
+    necesita para el intercambio y documente las diferencias entre los sistemas.
   </p>
 </div>
 
@@ -164,9 +161,8 @@ const {
   <div class="h3-band-inner">
     <h2>Qué contiene el esquema</h2>
     <p class="h3-band-lead">
-      PublicSchema es un conjunto compartido de definiciones. Cuando un sistema dice
-      «Persona», «Finca» o «Inscripción registral», otro sistema que use el mismo esquema sabe
-      exactamente a qué se refiere, no solo qué campos esperar.
+      El catálogo explica qué significan conceptos como Persona, Finca e Inscripción registral,
+      qué propiedades usan y qué representan los códigos de sus vocabularios.
     </p>
 
     <div class="h3-principles">
@@ -178,7 +174,7 @@ const {
       <div class="h3-principle">
         <span class="h3-principle-num">02</span>
         <h3>Use lo que encaje</h3>
-        <p>Todo es opcional. Adopte las partes que necesite, extienda el resto.</p>
+        <p>Elija los términos que necesita. El perfil fija los requisitos del intercambio.</p>
       </div>
       <div class="h3-principle">
         <span class="h3-principle-num">03</span>
@@ -187,8 +183,8 @@ const {
       </div>
       <div class="h3-principle">
         <span class="h3-principle-num">04</span>
-        <h3>Citable, de forma permanente</h3>
-        <p>Cada definición tiene una dirección web estable que puede referenciarse o incluirse en una credencial digital.</p>
+        <h3>Definiciones con URI de referencia</h3>
+        <p>Use el URI de referencia para identificar cada definición. Cite la versión usada en su perfil.</p>
       </div>
     </div>
 
@@ -281,17 +277,12 @@ const {
 <!-- Grounded in evidence -->
 <div class="h3-evidence">
   <div class="h3-evidence-inner">
-    <h2>Basado en evidencia</h2>
+    <h2>Comparaciones de sistemas y estándares</h2>
     <p>
-      PublicSchema se basa en un análisis comparativo de sistemas y estándares
-      reales: protección social (OpenSPP, openIMIS), registro civil
-      (OpenCRVS), salud (DHIS2, FHIR), encuestas de hogares (DHS, MICS,
-      LSMS-ISA, Washington Group), límites humanitarios (OCHA COD-AB), pagos
-      e intercambio (DCI, GovStack), y los Core Vocabularies de la UE (SEMIC).
-      Cuando existen estándares internacionales (ISO para género, países y
-      monedas) que cubren el terreno, hacemos referencia a ellos. Cuando no
-      existen, definimos un conjunto común basado en cómo funcionan estos
-      sistemas en la práctica.
+      El catálogo se basa en estándares publicados y sistemas documentados en el registro
+      civil, la protección social, la salud, la agricultura, los pagos y otros ámbitos. Las
+      tablas de correspondencias documentan la evidencia disponible para versiones y listas de
+      códigos concretas, incluidas las brechas y condiciones.
     </p>
     <div class="h3-systems">
       {systems.map((s) => (
@@ -323,9 +314,8 @@ const {
     <div class="h3-persona">
       <h3>&ldquo;Construyo o mantengo integraciones entre sistemas&rdquo;</h3>
       <p>
-        Necesita nombres de campos y códigos de valores compartidos para que los sistemas
-        puedan intercambiar datos sin capas de traducción personalizadas. Mapee su sistema
-        una vez; todos los demás sistemas mapeados se vuelven interoperables.
+        Use el modelo de referencia para comparar campos y códigos entre sistemas. Compruebe
+        qué correspondencias se aplican a sus versiones y pruebe el perfil de intercambio acordado.
       </p>
       <div class="h3-persona-links">
         <a href={localePath('/handbook/map-existing-systems/', locale)}>Mapear un sistema existente</a>
@@ -335,12 +325,9 @@ const {
     <div class="h3-persona">
       <h3>&ldquo;Estoy diseñando un nuevo sistema o redactando sus requisitos&rdquo;</h3>
       <p>
-        Necesita especificaciones concretas de interoperabilidad para su convocatoria,
-        no &ldquo;el sistema debe ser interoperable&rdquo;. Referencie las propiedades
-        y los códigos de vocabulario de PublicSchema para que los proveedores tengan
-        un objetivo verificable. Donde su país necesite más (tipos de tenencia
-        locales, categorías de prestaciones, identificadores heredados), extienda
-        PublicSchema en su propio espacio de nombres; la interoperabilidad se preserva.
+        Proporcione a los proveedores un perfil de intercambio verificable. Especifique la versión
+        de PublicSchema, las propiedades seleccionadas y los códigos permitidos. Describa las
+        extensiones locales y dé ejemplos para las pruebas de aceptación.
       </p>
       <div class="h3-persona-links">
         <a href={localePath('/handbook/design-new-system/', locale)}>Diseñar un nuevo sistema</a>

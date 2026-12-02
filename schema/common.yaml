@@ -266,18 +266,15 @@ slots:
   identifiers:
     slot_uri: publicschema:identifiers
     title: Identifiers
-    description: Identifiers carried by this entity, such as national ID numbers, program IDs, or identifiers
-      asserted by an identity document.
+    description: "Identifiers carried by this entity, such as national ID numbers, program IDs, or identifiers asserted by an identity document. This bare list does not prove assignment, issuer or current validity. Use IdentifierAssignment when those facts are needed."
     range: Identifier
     multivalued: true
     status: bibo:status/published
     annotations:
       label_es: Identificadores
       label_fr: Identifiants
-      description_es: Identificadores que porta esta entidad, como números de identidad nacional, ID de
-        programa o identificadores acreditados por un documento de identidad.
-      description_fr: Identifiants portés par cette entité, tels que numéros d'identité nationale, identifiants
-        de programme ou identifiants attestés par un document d'identité.
+      description_es: "Identificadores que porta esta entidad, como números de identidad nacional, ID de programa o identificadores acreditados por un documento de identidad. Esta lista no prueba la asignación, el emisor ni la validez actual. Usar IdentifierAssignment cuando se necesitan esos hechos."
+      description_fr: "Identifiants portés par cette entité, tels que numéros d'identité nationale, identifiants de programme ou identifiants attestés par un document d'identité. Cette liste ne prouve ni l'attribution, ni l'émetteur, ni la validité actuelle. Utiliser IdentifierAssignment lorsque ces faits sont nécessaires."
       category: identity
       convergence_json: '{"notes": "Present in 5 of 6 mapped systems. Structural approaches vary: some
         embed identifiers inline on the person record, others maintain a separate identifier entity.",

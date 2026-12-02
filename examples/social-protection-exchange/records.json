@@ -1,0 +1,184 @@
+[
+  {
+    "@id": "https://example.org/social-protection/person",
+    "@type": "Person",
+    "given_name": "Amina",
+    "date_of_birth_known": "1980-09"
+  },
+  {
+    "@id": "https://example.org/social-protection/proxy",
+    "@type": "Person",
+    "given_name": "Sam"
+  },
+  {
+    "@id": "https://example.org/social-protection/household",
+    "@type": "Household",
+    "name": "Household 14"
+  },
+  {
+    "@id": "https://example.org/social-protection/authority",
+    "@type": "Organization",
+    "name": "Synthetic Programme Office"
+  },
+  {
+    "@id": "https://example.org/social-protection/program",
+    "@type": "Program",
+    "name": "Synthetic household allowance"
+  },
+  {
+    "@id": "https://example.org/social-protection/decision",
+    "@type": "EligibilityDecision",
+    "applicant": "https://example.org/social-protection/household",
+    "program_ref": "https://example.org/social-protection/program",
+    "eligibility_status": "eligible",
+    "decision_date": "2026-01-01"
+  },
+  {
+    "@id": "https://example.org/social-protection/enrollment",
+    "@type": "Enrollment",
+    "beneficiary": "https://example.org/social-protection/household",
+    "program_ref": "https://example.org/social-protection/program",
+    "eligibility_decision_ref": "https://example.org/social-protection/decision",
+    "enrollment_date": "2026-01-02",
+    "enrollment_status": "closed",
+    "is_enrolled": false,
+    "enrollment_status_history": [
+      "https://example.org/social-protection/active",
+      "https://example.org/social-protection/suspended",
+      "https://example.org/social-protection/correction",
+      "https://example.org/social-protection/reinstated",
+      "https://example.org/social-protection/closed",
+      "https://example.org/social-protection/second-suspension",
+      "https://example.org/social-protection/second-reinstatement"
+    ]
+  },
+  {
+    "@id": "https://example.org/social-protection/re-enrollment",
+    "@type": "Enrollment",
+    "beneficiary": "https://example.org/social-protection/household",
+    "program_ref": "https://example.org/social-protection/program",
+    "eligibility_decision_ref": "https://example.org/social-protection/decision",
+    "enrollment_date": "2026-06-01",
+    "enrollment_status": "active",
+    "is_enrolled": true,
+    "enrollment_status_history": [
+      "https://example.org/social-protection/new-active"
+    ]
+  },
+  {
+    "@id": "https://example.org/social-protection/instrument",
+    "@type": "Instrument",
+    "name": "Synthetic functioning questionnaire"
+  },
+  {
+    "@id": "https://example.org/social-protection/observation",
+    "@type": "FunctioningProfile",
+    "subject": "https://example.org/social-protection/person",
+    "observation_date": "2026-01-01",
+    "performed_by": "https://example.org/social-protection/authority",
+    "instrument_used": "https://example.org/social-protection/instrument",
+    "administration_mode": "proxy",
+    "respondent": "https://example.org/social-protection/proxy",
+    "respondent_relationship": "sibling",
+    "difficulty_seeing": "no_difficulty"
+  },
+  {
+    "@id": "https://example.org/social-protection/assignment",
+    "@type": "IdentifierAssignment",
+    "subject_uri": "https://example.org/social-protection/person",
+    "assigned_identifier": {
+      "@type": "Identifier",
+      "identifier_value": "P-001",
+      "identifier_scheme_id": "https://example.org/social-protection/person-scheme"
+    },
+    "identifier_issuer": "https://example.org/social-protection/authority",
+    "start_date": "2025-01-01",
+    "end_date": "2025-12-31",
+    "recorded_at": "2025-01-01T10:00:00Z"
+  },
+  {
+    "@id": "https://example.org/social-protection/reissued-assignment",
+    "@type": "IdentifierAssignment",
+    "subject_uri": "https://example.org/social-protection/person",
+    "assigned_identifier": {
+      "@type": "Identifier",
+      "identifier_value": "P-002",
+      "identifier_scheme_id": "https://example.org/social-protection/person-scheme"
+    },
+    "identifier_issuer": "https://example.org/social-protection/authority",
+    "start_date": "2026-01-01",
+    "recorded_at": "2026-01-01T10:00:00Z"
+  },
+  {
+    "@id": "https://example.org/social-protection/active",
+    "@type": "EnrollmentStatusAssertion",
+    "enrollment_ref": "https://example.org/social-protection/enrollment",
+    "enrollment_status": "active",
+    "effective_at": "2026-01-02T00:00:00Z",
+    "recorded_at": "2026-01-02T10:00:00Z",
+    "authority": "https://example.org/social-protection/authority"
+  },
+  {
+    "@id": "https://example.org/social-protection/suspended",
+    "@type": "EnrollmentStatusAssertion",
+    "enrollment_ref": "https://example.org/social-protection/enrollment",
+    "enrollment_status": "suspended",
+    "effective_at": "2026-02-01T00:00:00Z",
+    "recorded_at": "2026-02-01T10:00:00Z",
+    "authority": "https://example.org/social-protection/authority"
+  },
+  {
+    "@id": "https://example.org/social-protection/correction",
+    "@type": "EnrollmentStatusAssertion",
+    "enrollment_ref": "https://example.org/social-protection/enrollment",
+    "enrollment_status": "active",
+    "effective_at": "2026-02-01T00:00:00Z",
+    "recorded_at": "2026-02-10T10:00:00Z",
+    "authority": "https://example.org/social-protection/authority"
+  },
+  {
+    "@id": "https://example.org/social-protection/reinstated",
+    "@type": "EnrollmentStatusAssertion",
+    "enrollment_ref": "https://example.org/social-protection/enrollment",
+    "enrollment_status": "active",
+    "effective_at": "2026-03-01T00:00:00Z",
+    "recorded_at": "2026-03-01T10:00:00Z",
+    "authority": "https://example.org/social-protection/authority"
+  },
+  {
+    "@id": "https://example.org/social-protection/closed",
+    "@type": "EnrollmentStatusAssertion",
+    "enrollment_ref": "https://example.org/social-protection/enrollment",
+    "enrollment_status": "closed",
+    "effective_at": "2026-05-01T00:00:00Z",
+    "recorded_at": "2026-05-01T10:00:00Z",
+    "authority": "https://example.org/social-protection/authority"
+  },
+  {
+    "@id": "https://example.org/social-protection/new-active",
+    "@type": "EnrollmentStatusAssertion",
+    "enrollment_ref": "https://example.org/social-protection/re-enrollment",
+    "enrollment_status": "active",
+    "effective_at": "2026-06-01T00:00:00Z",
+    "recorded_at": "2026-06-01T10:00:00Z",
+    "authority": "https://example.org/social-protection/authority"
+  },
+  {
+    "@id": "https://example.org/social-protection/second-suspension",
+    "@type": "EnrollmentStatusAssertion",
+    "enrollment_ref": "https://example.org/social-protection/enrollment",
+    "enrollment_status": "suspended",
+    "effective_at": "2026-03-15T00:00:00Z",
+    "recorded_at": "2026-03-15T10:00:00Z",
+    "authority": "https://example.org/social-protection/authority"
+  },
+  {
+    "@id": "https://example.org/social-protection/second-reinstatement",
+    "@type": "EnrollmentStatusAssertion",
+    "enrollment_ref": "https://example.org/social-protection/enrollment",
+    "enrollment_status": "active",
+    "effective_at": "2026-04-01T00:00:00Z",
+    "recorded_at": "2026-04-01T10:00:00Z",
+    "authority": "https://example.org/social-protection/authority"
+  }
+]

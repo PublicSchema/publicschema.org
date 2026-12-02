@@ -1,7 +1,7 @@
 """The published end_date states its boundary, so merged datasets agree on the last effective day."""
 import pytest
 from rdflib import URIRef
-from rdflib.namespace import SKOS
+from rdflib.namespace import RDFS, SKOS
 
 END_DATE = URIRef("https://publicschema.org/end_date")
 SCHEMA_END_DATE = URIRef("http://schema.org/endDate")
@@ -20,11 +20,12 @@ def test_end_date_is_the_last_day_it_applies(built_vocabulary, language, last_da
     assert "2026-07-01" not in definition
 
 
-def test_schema_org_end_date_stays_an_exact_match_with_its_context_alias(built_vocabulary, owl_graph):
+def test_schema_org_end_date_keeps_its_context_alias_and_informational_link(built_vocabulary, owl_graph):
     # schema.org and FHIR also read an end date as the last day of a period.
     end_date = built_vocabulary["properties"]["end_date"]
     assert end_date["schema_org_equivalent"] == "schema:endDate"
-    assert (END_DATE, SKOS.exactMatch, SCHEMA_END_DATE) in owl_graph
+    assert (END_DATE, RDFS.seeAlso, SCHEMA_END_DATE) in owl_graph
+    assert (END_DATE, SKOS.exactMatch, SCHEMA_END_DATE) not in owl_graph
     assert (END_DATE, SKOS.closeMatch, SCHEMA_END_DATE) not in owl_graph
 
     context = built_vocabulary["context"]["@context"]

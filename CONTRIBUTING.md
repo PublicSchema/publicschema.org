@@ -105,7 +105,8 @@ Start from an existing crosswalk for the same system, such as `schema/value_cros
 2. Add `pairs` using canonical `source_value`, actual upstream `target_value` codes, their `target_label`, and mapping `quality`.
 3. Record gaps as pairs with `quality: unmapped`: set `source_value: null` for an external code without a canonical equivalent, or `target_value: null` for a canonical value without an external equivalent. Include `unmapped_reason` for unmapped external codes. Do not silently omit values that lack an equivalent.
 4. Complete the `standard` provenance and license metadata. For sources without a single canonical artifact, use `artifact_kind: none` with an explanation in `artifact_notes`; otherwise supply the artifact checksum required by the schema.
-5. Run `just validate-crosswalks` and regenerate outputs with `just build`.
+5. For an automatic lookup, record an explicit import `direction` and `lookup_review` on the exact pair. Supply the same version as `standard.version`, the evidence URL, and the reason the conversion preserves meaning. Keep uncertain rows as review candidates.
+6. Run `just validate-crosswalks` and regenerate outputs with `just build`.
 
 Keep external terms and provenance consistent with `schema/external/<system>.yaml` and bibliography citations.
 

@@ -23,11 +23,10 @@ const {
   <div class="h3-hero-inner">
     <h1><span class="h3-hero-public">Public</span>Schema</h1>
     <p class="h3-hero-lead">
-      Government systems keep records about the same people, places,
-      organizations, and assets. PublicSchema gives them a shared language:
-      agreed definitions for concepts, fields, and value codes, from civil
-      registration and social protection to land, agriculture, and tax.
-      Start here; adapt and extend for your country's context.
+      An open draft reference model for government registries and public services.
+      PublicSchema defines concepts, fields and codes for domains including civil
+      registration, social protection, land, agriculture and tax. Use it to
+      design and test a specific exchange in your context.
     </p>
     <div class="h3-hero-cta">
       <a href="#domains" class="btn btn-primary">Explore the domains</a>
@@ -142,16 +141,14 @@ const {
       </svg>
       <div class="h3-diagram-label">
         <strong>With shared definitions</strong>
-        Each system maps once to the shared vocabulary
+        Each system maps to a common reference.
       </div>
     </div>
   </div>
 
   <p>
-    PublicSchema does not prescribe which representation is correct. It gives
-    you a common reference point so you can see the differences, decide what
-    fits your context, and extend it where your context needs more. Adopt the
-    parts that work; leave the rest.
+    Compare how each system represents the same information. Choose the terms you need
+    for the exchange and document where the systems differ.
   </p>
 </div>
 
@@ -160,9 +157,8 @@ const {
   <div class="h3-band-inner">
     <h2>What the schema contains</h2>
     <p class="h3-band-lead">
-      PublicSchema is a shared set of definitions. When one system says
-      "Person", "Farm", or "Registration", another system reading the same
-      schema knows exactly what is meant, not just what fields to expect.
+      The catalogue describes what concepts such as Person, Farm and Registration
+      mean, which properties they use, and what the codes in their vocabularies represent.
     </p>
 
     <div class="h3-principles">
@@ -174,7 +170,7 @@ const {
       <div class="h3-principle">
         <span class="h3-principle-num">02</span>
         <h3>Use what fits</h3>
-        <p>Everything is optional. Adopt the parts you need, extend the rest.</p>
+        <p>Choose the terms you need. The profile sets the requirements for that exchange.</p>
       </div>
       <div class="h3-principle">
         <span class="h3-principle-num">03</span>
@@ -183,8 +179,8 @@ const {
       </div>
       <div class="h3-principle">
         <span class="h3-principle-num">04</span>
-        <h3>Citable, permanently</h3>
-        <p>Every definition has a stable web address that can be referenced or carried in a digital credential.</p>
+        <h3>Referenceable definitions</h3>
+        <p>Use the reference URI to identify a definition. Cite the version used in your profile.</p>
       </div>
     </div>
 
@@ -275,16 +271,11 @@ const {
 <!-- Grounded in evidence -->
 <div class="h3-evidence">
   <div class="h3-evidence-inner">
-    <h2>Grounded in evidence</h2>
+    <h2>System and standard comparisons</h2>
     <p>
-      PublicSchema is grounded in a comparative analysis of real-world systems
-      and standards: social protection (OpenSPP, openIMIS), civil registration
-      (OpenCRVS), health (DHIS2, FHIR), household surveys (DHS, MICS, LSMS-ISA,
-      Washington Group), humanitarian boundaries (OCHA COD-AB), payments and
-      exchange (DCI, GovStack), and the EU Core Vocabularies (SEMIC). Where
-      international standards (ISO for gender, countries, currencies) cover the
-      ground, we reference them. Where they don't, we define a common set
-      based on how these systems actually work.
+      The catalogue draws on published standards and documented systems in civil registration,
+      social protection, health, agriculture, payments and other domains. Crosswalks describe the
+      available evidence for specific system versions and code lists, including gaps and conditions.
     </p>
     <div class="h3-systems">
       {systems.map((s) => (
@@ -315,9 +306,8 @@ const {
     <div class="h3-persona">
       <h3>&ldquo;I build or maintain integrations between systems&rdquo;</h3>
       <p>
-        You need shared field names and value codes so systems can exchange data
-        without custom translation layers. Map your system once; every other
-        mapped system becomes interoperable.
+        Use the reference model to compare fields and codes across systems. Check which
+        mappings apply to the versions you run, then test the agreed exchange profile.
       </p>
       <div class="h3-persona-links">
         <a href={localePath('/handbook/map-existing-systems/', locale)}>Map an existing system</a>
@@ -327,12 +317,8 @@ const {
     <div class="h3-persona">
       <h3>&ldquo;I&rsquo;m designing a new system or writing its requirements&rdquo;</h3>
       <p>
-        You need concrete interoperability specifications for your RFP, not
-        &ldquo;the system must be interoperable.&rdquo; Reference PublicSchema
-        properties and vocabulary codes so vendors have a testable target. Where
-        your country needs more (local tenure types, benefit categories, legacy
-        identifiers), extend PublicSchema in your own namespace;
-        interoperability is preserved.
+        Give vendors a testable exchange profile. Name the PublicSchema version, selected
+        properties and allowed codes. Specify local extensions and provide examples for acceptance tests.
       </p>
       <div class="h3-persona-links">
         <a href={localePath('/handbook/design-new-system/', locale)}>Design a new system</a>

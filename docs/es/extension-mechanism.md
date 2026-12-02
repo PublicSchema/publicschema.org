@@ -1,98 +1,42 @@
-# Extensión de PublicSchema
+# Extender PublicSchema
 
-## Principios
+## Definir un perfil de intercambio
 
-PublicSchema es descriptivo, no normativo. Los sistemas adoptan los conceptos, propiedades y vocabularios que les aplican. Cuando un sistema necesita algo que PublicSchema no ofrece, lo extiende usando su propio espacio de nombres.
+Parta de los datos que el destinatario necesita para una tarea concreta. Reutilice los términos que conservan el significado previsto. El perfil fija los campos obligatorios, los conjuntos de códigos, los límites del registro y las reglas de evidencia. Publique su definición y sus artefactos de validación con ejemplos válidos e inválidos.
 
-JSON-LD hace esto sencillo: cualquier término que no esté en el contexto de PublicSchema puede definirse en un contexto adicional.
+Descargue el [archivo fuente LinkML](/linkml-source.zip), descomprímalo en `publicschema/` junto a su esquema y conserve su huella. El perfil LinkML de abajo especializa `PublicService`, exige el campo existente `name` y añade el campo local `intake_route`. Los atributos `class_uri` y `slot_uri` identifican los términos locales.
 
-## Cómo extender
-
-### Añadir propiedades personalizadas a un concepto de PublicSchema
-
-Use una segunda entrada `@context` con su propio espacio de nombres:
-
-```json
-{
-  "@context": [
-    "https://publicschema.org/ctx/draft.jsonld",
-    {
-      "myorg": "https://data.myorg.gov/ns/",
-      "beneficiary_category": "myorg:beneficiary_category",
-      "proxy_score_v2": "myorg:proxy_score_v2"
-    }
-  ],
-  "type": "Person",
-  "given_name": "Amina",
-  "family_name": "Diallo",
-  "beneficiary_category": "ultra_poor",
-  "proxy_score_v2": 23.7
-}
+```yaml
+id: https://services.example/profile/permit-catalogue
+name: permit-catalogue
+prefixes:
+  local: https://services.example/terms/
+default_prefix: local
+imports:
+  - publicschema/publicschema
+classes:
+  PermitCatalogueEntry:
+    class_uri: local:PermitCatalogueEntry
+    is_a: PublicService
+    slots: [intake_route]
+    slot_usage:
+      name:
+        required: true
+slots:
+  intake_route:
+    slot_uri: local:intake_route
+    range: string
+    required: true
 ```
 
-Los términos de PublicSchema (`given_name`, `family_name`) se resuelven como URIs de PublicSchema. Sus términos personalizados (`beneficiary_category`, `proxy_score_v2`) se resuelven como URIs de su espacio de nombres. Ambos coexisten sin conflicto. Deje un término numérico sin coerción de tipo, como hace PublicSchema: JSON-LD escribe `23.7` en forma de doble (`2.37E1`), por lo que una coerción a `xsd:decimal` produciría un literal decimal no válido.
+Use el esquema del perfil para validar JSON. Si también intercambia RDF, publique un contexto para expandir los términos locales y un grafo de formas que seleccione las clases acordadas. Al combinar formas SHACL cerradas que seleccionan el mismo nodo, cada forma aplica su propia lista de propiedades permitidas. Valide con las formas seleccionadas e incluya los nodos de destino tipados cuando las formas restrinjan un valor enlazado. [Importaciones de LinkML](https://linkml.io/linkml/schemas/imports.html), [formas SHACL cerradas](https://www.w3.org/TR/shacl/#ClosedConstraintComponent).
 
-### Añadir valores de vocabulario personalizados
+Use un nombre y un IRI distintos para cada declaración local. Refine un campo heredado con `slot_usage` en la clase local. Los generadores LinkML pueden rechazar la redefinición de un nombre importado. Use las herramientas nativas de LinkML para generar el perfil. El sitio de PublicSchema publica el catálogo de referencia.
 
-Si un vocabulario de PublicSchema no cubre los códigos de su sistema, extiéndalo:
+## Mantener el ámbito de los códigos locales
 
-```json
-{
-  "@context": [
-    "https://publicschema.org/ctx/draft.jsonld",
-    {
-      "myorg": "https://data.myorg.gov/ns/"
-    }
-  ],
-  "type": "Enrollment",
-  "beneficiary": "...",
-  "program_ref": "...",
-  "enrollment_status": "myorg:waitlisted"
-}
-```
+Un campo como `enrollment_status` acepta cadenas de un conjunto acordado. La cadena `myorg:waitlisted` sigue siendo un valor literal en ese campo. Conserve un código sin correspondencia en un campo local de tipo `CodedValue` con `code_value` y `code_scheme`. También puede publicar un campo local cuyo vocabulario defina el perfil. Emita un código PublicSchema cuando una correspondencia revisada permita usarlo en el sentido del intercambio.
 
-El verificador observa que `enrollment_status` tiene un valor de su espacio de nombres, no del conjunto canónico de PublicSchema. Puede elegir aceptarlo, mapearlo a un valor canónico o marcarlo para revisión.
+## Definir las extensiones de credenciales por separado
 
-### Añadir conceptos completamente nuevos
-
-Defina su concepto en su propio espacio de nombres:
-
-```json
-{
-  "@context": [
-    "https://publicschema.org/ctx/draft.jsonld",
-    {
-      "myorg": "https://data.myorg.gov/ns/",
-      "CaseManagementRecord": "myorg:CaseManagementRecord",
-      "case_worker": {"@id": "myorg:case_worker", "@type": "@id"},
-      "case_notes": "myorg:case_notes"
-    }
-  ],
-  "type": "CaseManagementRecord",
-  "beneficiary": "did:web:example.gov/persons/123",
-  "case_worker": "did:web:example.gov/staff/456",
-  "case_notes": "Follow-up visit scheduled for 2025-04-15"
-}
-```
-
-Tenga en cuenta que `beneficiary` sigue resolviendo a la definición de PublicSchema, aunque se use en un concepto personalizado. Reutilice los términos de PublicSchema donde apliquen.
-
-## Reglas prácticas
-
-1. **Reutilice antes de inventar.** Consulte la lista de propiedades de PublicSchema antes de definir una propiedad personalizada. Si existe una propiedad con la semántica correcta, úsela.
-
-2. **Ponga su espacio de nombres en sus extensiones.** Nunca defina un término sin prefijo que pudiera colisionar con una futura adición de PublicSchema. Use siempre un prefijo de espacio de nombres (`myorg:custom_field`).
-
-3. **Documente sus extensiones.** Publique su contexto extendido en una URL estable para que otros sistemas puedan entender sus datos.
-
-4. **Proponga hacia arriba.** Si su extensión resulta útil en múltiples sistemas, propóngala para su inclusión en PublicSchema. El vocabulario crece a través del uso en el mundo real, no del diseño en comité.
-
-## Para emisores de credenciales
-
-Al emitir una credencial verificable que usa extensiones:
-
-- Incluya la URL de su contexto después del contexto de PublicSchema en la lista `@context`
-- Use el tipo de credencial de PublicSchema (p. ej., `EnrollmentCredential`) más su propio tipo si es necesario
-- Las propiedades extendidas siguen las mismas directrices de sensibilidad: anótelas como `standard`, `sensitive` o `restricted` (consulte [Diseño de esquema: Anotaciones de sensibilidad](../schema-design/#9-sensitivity-annotations))
-
-Los verificadores que entiendan su contexto procesarán las extensiones. Los verificadores que no lo entiendan seguirán comprendiendo todos los términos de PublicSchema.
+Los esquemas de credenciales en borrador permiten un conjunto explícito de declaraciones. Para divulgar más datos, defina un perfil de credencial, una lista de campos permitidos y un acuerdo con el verificador. Consulte la [guía de declaraciones y divulgación](/es/docs/selective-disclosure/).

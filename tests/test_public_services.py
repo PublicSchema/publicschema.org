@@ -65,12 +65,16 @@ def test_catalogue_alignment_metadata_reaches_jsonld_and_both_rdf_projections(ex
         assert alignment["note"] == source["note"]
         assert alignment["vocabulary"] == source["vocabulary"]
         assert "does not implement" in alignment["note"]
-        triple = (PS[name], SKOS.closeMatch, URIRef(uri))
+        triple = (PS[name], RDFS.seeAlso, URIRef(uri))
         document = {**docs[f"{catalogue}/{name}.jsonld"], "@context": built["context"]["@context"]}
         document_graph = jsonld_graph(document, built["context"])
         assert triple in document_graph
         assert triple in legacy
         assert triple in native_ontology
+        # The catalogue retains the qualified match metadata, while RDF links
+        # do not assert SKOS concept mappings between classes and properties.
+        for graph in (document_graph, legacy, native_ontology):
+            assert (PS[name], SKOS.closeMatch, URIRef(uri)) not in graph
 
 
 def validator(exports, kind):

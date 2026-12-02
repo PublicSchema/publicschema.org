@@ -166,57 +166,19 @@ matches:
   surface: event_v2
   external_source: packages/commons/src/events/EventMetadata.ts#EventStatus
   confidence: high
-  notes: 'EventStatus is a 5-value enum: CREATED, NOTIFIED, DECLARED, REGISTERED, ARCHIVED. This is a
-    cleaner semantic fit than v1 RegStatus (10 values) because the v2 model separates lifecycle status
-    (EventStatus) from audit granularity (ActionType). CREATED maps to our declared bucket at the draft
-    stage; NOTIFIED covers birth notifications before formal declaration; DECLARED is a formal declaration
-    pending registration; REGISTERED is the legally registered state; ARCHIVED is the administrative closure
-    state. Our cancelled and corrected values have no EventStatus equivalent; correction outcomes are
-    expressed through action sequences rather than a terminal status.
-
-    '
+  notes: The v2.0.0 comparison uses the versioned value crosswalk. CREATED and NOTIFIED can occur
+    before formal declaration. DECLARED and ARCHIVED require confirmation of the underlying state.
   value_mapping:
-    CREATED: declared
-    NOTIFIED: declared
-    DECLARED: declared
     REGISTERED: registered
-    ARCHIVED: archived
   gaps:
     v2_only:
     - cancelled
     - corrected
     - pending_validation
     - rejected
-    external_only: []
-- v2_vocabulary: sex
-  external_vocabulary: Gender (country-configured declaration field)
-  surface: country_config
-  country_config: true
-  confidence: medium
-  notes: 'In v2 there is no core Gender enum. Sex and gender values live in country-configured declaration
-    fields typed as SELECT with country- defined options. Farajaland''s birth declaration uses a field
-    for biological sex; the options map similarly to the v1 Gender enum. The name mismatch (Gender vs
-    biological sex) is a common CRVS conflation present in v1 and often carried into v2 country configs.
-
-    '
-- v2_vocabulary: gender-type
-  external_vocabulary: Gender (country-configured declaration field)
-  surface: country_config
-  country_config: true
-  confidence: medium
-  notes: 'Same source as sex above. Country configs may include a gender identity field distinct from
-    biological sex; Farajaland''s reference config does not. Confidence medium because the alignment depends
-    entirely on how each deployment defines its declaration fields.
-
-    '
-- v2_vocabulary: payment-status
-  surface: event_v2
-  country_config: true
-  notes: 'The v2 event service does not model fee payments. PrintCertificateAction carries no payment
-    fields; payment tracking, if any, is external to the event log. The v1 PaymentOutcomeType mapping
-    is no longer applicable.
-
-    '
+    external_only:
+    - CREATED
+    - NOTIFIED
 - v2_vocabulary: identifier-type
   external_vocabulary: Identifier type (country-configured declaration field)
   surface: country_config
@@ -257,14 +219,12 @@ matches:
   surface: country_config
   country_config: true
   confidence: medium
-  notes: 'V2 has no core enum for civil registration event types. EventDocument.type is a free string
-    assigned by the country config (e.g. Farajaland uses constants like Event.Birth=''v2/BIRTH''). The
-    three-way birth/death/marriage distinction is country-configured, not enforced by core. Our civil-status-record-type
-    vocabulary covers a broader set including paternity_recognition, supplementary_judgment, and court_ordered_substitute.
-
-    '
+  notes: Farajaland v2.0.0 enables birth and death using the event IDs 'birth' and 'death'. Confirm
+    that an event is registered before treating it as a civil status record. Other deployments can
+    configure different event types.
   gaps:
     v2_only:
+    - marriage
     - paternity_recognition
     - supplementary_judgment
     - court_ordered_substitute
@@ -367,6 +327,15 @@ matches:
 
     '
 no_match:
+- v2_vocabulary: sex
+  reason: V2 core leaves sex fields to country configurations. Farajaland v2.0.0 uses child.gender
+    for the child's sex. Check the field purpose, accepted codes, and deployment version before mapping.
+- v2_vocabulary: gender-type
+  reason: V2 core leaves declaration fields to each deployment. A field for administrative gender
+    requires its own mapping against that deployment's configuration.
+- v2_vocabulary: payment-status
+  reason: The V2 event service does not model fee payments. Consult the payment system for settlement
+    status and reconciliation evidence.
 - v2_concept: FetalDeath
   reason: 'Not modelled as a distinct event type in v2 core. A country config could define a fetal death
     event; the Farajaland reference config does not. No fixed v2 core equivalent.

@@ -1,8 +1,20 @@
 # Changelog
 
-All notable changes to PublicSchema are recorded here. The project follows
-semver on `schema/_meta.yaml`. Per-entity maturity (draft / candidate /
-normative) is tracked independently; see `docs/versioning-and-maturity.md`.
+All notable changes to PublicSchema are recorded here. The source version is
+in `schema/publicschema.yaml`. Per-element maturity is tracked independently.
+See [Versioning and maturity](docs/versioning-and-maturity.md).
+
+## 0.4.0 draft (unreleased)
+
+- The RDF vocabulary defines native terms and SKOS code lists. RDF instance codes stay literal strings. External catalogue alignments appear as informational links. External system partial schemas remain available as LinkML normalization inputs. Consumers of the old RDF export should regenerate cached entailments using the corrected vocabulary.
+- The draft context no longer treats schema.org `alternateName` as PublicSchema `preferred_name`. Replay historical documents with `/ctx/0.3.0.jsonld`. When importing schema.org data, explicitly choose a preferred name based on source evidence.
+- JSON Schema and SHACL check declared fields, code lists and supported value constraints. JSON-LD identifiers and links accept absolute IRIs with Unicode. RDF term descriptions reflect the serialized value kinds for geometry and program references. The named social-protection exchange restricts links to identity and type so they carry no additional identity attributes.
+- A non-null `maps_to` requires explicit review of the upstream version and direction for that exact conversion. Unreviewed, ambiguous, lossy, conditional and reverse-only pairs remain candidates or gaps. OpenCRVS tables cover the pinned V2 sources. Unsafe sex and administrative-gender bridges have been withdrawn.
+- `sp/Enrollment` represents continuing participation. Use `sp/EnrollmentStatusAssertion` for dated or corrected status. Use `date_of_birth_known` and `date_of_death_known` for dates known only to a month or year. The [native record migration guide](docs/native-model-migration.md) describes the changes.
+- The three credential claim schemas use explicit field allowlists and versioned type identifiers. The current profiles accept the optional JWT and SD-JWT metadata in the [selective disclosure guide](docs/selective-disclosure.md), including Token Status List references. The manifest lists the new `vct` values and preserves the unversioned 0.3.0 contracts for verifying earlier credentials. Each contract bundles its PublicSchema record dependencies.
+- The build publishes an offline LinkML source archive. Local release staging checks the source version and generates SHA-256 digests. The live `/v/draft` and `/ctx/draft.jsonld` routes still identify the evolving draft.
+
+The [vocabulary and exchange contracts ADR](decisions/029-vocabulary-and-exchange-contracts.md) records the affected boundaries and compatibility guidance.
 
 ## 0.3.0 (2026-04-20)
 

@@ -13,7 +13,6 @@ from pyld import jsonld
 from referencing import Registry, Resource
 
 from build.build import build_vocabulary
-from build.validate import validate_schema_dir
 from tests.conftest import SCHEMA_DIR
 
 V2_ROOT = Path(__file__).parent.parent
@@ -224,12 +223,6 @@ class TestRealSchema:
         # @type should expand to the Person bare URI
         assert person["@type"] == ["https://publicschema.org/Person"]
 
-    @pytest.mark.skip(
-        reason="camelCase schema.org alias keys (e.g. givenName) currently "
-        "expand to https://publicschema.org/givenName via the LinkML-derived "
-        "@context, not to the snake_case slot URI. Re-enable after the "
-        "@context emission adds explicit camelCase aliases."
-    )
     def test_jsonld_expansion_schema_org_alias(self):
         """camelCase schema.org aliases expand to the same URIs."""
         result = build_vocabulary(SCHEMA_DIR)

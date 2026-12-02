@@ -6,7 +6,7 @@ Los conceptos tienen significado. Una Persona (Person) no es un conjunto de camp
 
 ## 2. Descriptivo, no normativo
 
-Nada es obligatorio. Los sistemas adoptan los conceptos, propiedades y vocabularios que les aplican. PublicSchema describe cómo se ven los datos de prestación en todos los sistemas; no impone qué debe recopilar ningún sistema.
+Los sistemas seleccionan los términos adecuados para su intercambio. Las formas de referencia comprueban los campos y valores recibidos. Un perfil de intercambio determina los datos obligatorios y las reglas de negocio según la finalidad y la autoridad. Cada sistema decide cómo cumplir esos requisitos.
 
 ## 3. Basado en evidencia e incremental
 

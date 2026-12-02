@@ -1,5 +1,6 @@
 """Tests for the release snapshot mechanism."""
 
+import hashlib
 import json
 
 import pytest
@@ -125,6 +126,7 @@ class TestCreateRelease:
             "name": "publicschema",
             "version": "0.3.0",
         }
+        (dist_dir / "vocabulary.json").write_text(json.dumps({"meta": {"version": "0.3.0"}}))
         if status:
             composite["status"] = status
         (schema_dir / "publicschema.yaml").write_text(yaml.safe_dump(composite))
@@ -140,3 +142,72 @@ class TestCreateRelease:
         assert entry["maturity"] == maturity
         with pytest.raises(ValueError, match="already exists"):
             create_release(schema_dir, dist_dir, releases_dir)
+
+
+def test_release_hashes_every_staged_file(release_env):
+    schema, dist, releases = release_env
+    output = create_release(schema, dist, releases)
+    assert (output / "SHA256SUMS").read_text().splitlines() == [
+        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(dist).as_posix()}"
+        for path in sorted(dist.rglob("*")) if path.is_file()
+    ]
+
+
+@pytest.mark.parametrize("artifact,contents", [
+    ("vocabulary.json", {"meta": {"version": "stale"}}),
+    ("vocabulary.json", {"meta": {}}),
+    ("manifest.json", {"version": "stale"}),
+])
+def test_linkml_release_refuses_stale_or_missing_build_version(release_env, artifact, contents):
+    schema, dist, releases = release_env
+    (schema / "publicschema.yaml").write_text("name: PublicSchema\nversion: 0.3.0\n")
+    (dist / "vocabulary.json").write_text(json.dumps({"meta": {"version": "0.3.0"}}))
+    (dist / artifact).write_text(json.dumps(contents))
+    with pytest.raises(ValueError, match=artifact):
+        create_release(schema, dist, releases)
+    assert not (releases / "0.3.0").exists()
+    assert not (releases / "versions.json").exists()
+
+
+def test_release_rejects_stale_linkml_source_archive(release_env):
+    from zipfile import ZipFile
+
+    schema, dist, releases = release_env
+    (schema / "publicschema.yaml").write_text("name: PublicSchema\nversion: 0.3.0\n")
+    (dist / "vocabulary.json").write_text(json.dumps({"meta": {"version": "0.3.0"}}))
+    with ZipFile(dist / "linkml-source.zip", "w") as archive:
+        archive.writestr("publicschema.yaml", "version: 0.2.0\n")
+    with pytest.raises(ValueError, match="linkml-source.zip"):
+        create_release(schema, dist, releases)
+    assert not (releases / "0.3.0").exists()
+
+
+def test_release_rejects_build_from_different_same_version_import(release_env, tmp_path):
+    from build.linkml_package import write_linkml_source_bundle
+
+    schema, dist, releases = release_env
+    other = tmp_path / "override"
+    other.mkdir()
+    composite = "id: https://example.test/schema\nname: test\nversion: 0.3.0\nimports: [domain]\n"
+    for source in (schema, other):
+        (source / "publicschema.yaml").write_text(composite)
+    (schema / "domain.yaml").write_text("name: domain\nclasses: {Original: {}}\n")
+    (other / "domain.yaml").write_text("name: domain\nclasses: {Changed: {}}\n")
+    (dist / "vocabulary.json").write_text(json.dumps({"meta": {"version": "0.3.0"}}))
+    write_linkml_source_bundle(other, dist / "linkml-source.zip")
+
+    with pytest.raises(ValueError, match="domain.yaml"):
+        create_release(schema, dist, releases)
+    assert not (releases / "0.3.0").exists()
+    assert create_release(other, dist, releases).name == "0.3.0"
+
+
+def test_release_requires_a_source_package_advertised_by_the_manifest(release_env):
+    schema, dist, releases = release_env
+    (schema / "publicschema.yaml").write_text("name: PublicSchema\nversion: 0.3.0\n")
+    (dist / "vocabulary.json").write_text(json.dumps({"meta": {"version": "0.3.0"}}))
+    (dist / "manifest.json").write_text(json.dumps({
+        "version": "0.3.0", "artifacts": {"linkml_source": "/linkml-source.zip"},
+    }))
+    with pytest.raises(ValueError, match="linkml-source.zip"):
+        create_release(schema, dist, releases)

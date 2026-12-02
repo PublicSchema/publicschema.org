@@ -6,24 +6,21 @@ PublicSchema define qué significan los datos. No define cómo se mueven. Los mi
 
 ![PublicSchema se sitúa entre su modelo interno y cualquier transporte](/images/integration-layer.svg)
 
-Su sistema mapea sus campos y códigos a PublicSchema una sola vez. A partir de ahí, la misma representación canónica fluye por cualquier canal.
-
-Los ejemplos siguientes utilizan el mismo registro de inscripción en cada patrón.
+Los ejemplos siguen una inscripción a través de varios canales. Cada intercambio reutiliza términos comunes y define su contenido y sus reglas de validación.
 
 ## APIs REST
 
 Exponga los nombres de propiedad y los códigos de vocabulario de PublicSchema en la superficie de su API. Los consumidores obtienen un contrato predecible sin necesidad de conocer su esquema interno.
 
-```json
-GET /api/enrollments/4421
+Ejemplo de respuesta a `GET /api/enrollments/4421`.
 
+```json
 {
   "type": "Enrollment",
-  "given_name": "Amina",
-  "family_name": "Diallo",
+  "beneficiary": "https://example.org/persons/4421",
   "enrollment_status": "active",
   "enrollment_date": "2025-01-15",
-  "program_ref": "cash-transfer-2025"
+  "program_ref": "https://example.org/programs/cash-transfer-2025"
 }
 ```
 
@@ -39,11 +36,10 @@ Publique eventos de dominio con cargas útiles con forma de PublicSchema. Los su
   "timestamp": "2025-01-15T10:30:00Z",
   "data": {
     "type": "Enrollment",
-    "given_name": "Amina",
-    "family_name": "Diallo",
+    "beneficiary": "https://example.org/persons/4421",
     "enrollment_status": "active",
     "enrollment_date": "2025-01-15",
-    "program_ref": "cash-transfer-2025"
+    "program_ref": "https://example.org/programs/cash-transfer-2025"
   }
 }
 ```
@@ -52,11 +48,14 @@ El envoltorio del evento (tipo, marca de tiempo, metadatos de enrutamiento) corr
 
 ## Credenciales verificables
 
-Emita credenciales verificables SD-JWT usando los tipos de credencial de PublicSchema. La persona titular controla qué afirmaciones revelar en cada presentación.
+Emita las afirmaciones del perfil borrador `EnrollmentCredential` 0.4.0 con un emisor SD-JWT VC compatible. El contrato JSON limita los campos visibles. El titular elige las divulgaciones opcionales según la política acordada, mientras que `enrollment_status` sigue siendo obligatorio y visible en este perfil.
 
 ```json
 {
-  "vct": "https://publicschema.org/schemas/credentials/EnrollmentCredential",
+  "iss": "did:web:registry.example.gov",
+  "iat": 1736942400,
+  "vct": "https://publicschema.org/schemas/credentials/0.4.0/EnrollmentCredential",
+  "_sd_alg": "sha-256",
   "credentialSubject": {
     "type": "Person",
     "_sd": ["...hash(given_name)...", "...hash(family_name)..."],
@@ -70,7 +69,9 @@ Emita credenciales verificables SD-JWT usando los tipos de credencial de PublicS
 }
 ```
 
-Las mismas propiedades aparecen tanto en la respuesta de la API como en la credencial. La diferencia es el modelo de confianza (firmas criptográficas, divulgación selectiva), no el vocabulario.
+Los nombres de la persona pertenecen a Person, no al registro Enrollment. La respuesta nativa anterior enlaza al beneficiario mediante un IRI absoluto, mientras que el contrato de credencial proporciona un objeto Person y su inscripción anidada. Los ejemplos comparten términos, no una carga idéntica para todos los transportes. Las marcas temporales y los resúmenes criptográficos del boceto son sintéticos. Este JSON no es una presentación firmada verificable.
+
+Para validar las afirmaciones, seleccione en el [manifiesto](/manifest.json) el `vct` exacto recibido y su `schema`. El contrato actual usa `/schemas/credentials/0.4.0/EnrollmentCredential.schema.json`. Las entradas `legacy` y los identificadores anteriores sin versión sirven para interpretar credenciales antiguas, no para nuevas emisiones. Los esquemas de dependencia PublicSchema están incluidos en los paquetes actuales y preservados en los históricos, mientras que las referencias externas permanecen sin cambios. La validación JSON no verifica firmas, divulgaciones ni confianza en el emisor.
 
 Consulte la [Guía de divulgación selectiva](/docs/selective-disclosure/) para ver las definiciones de tipos de credencial y las reglas de divulgación.
 
@@ -79,8 +80,8 @@ Consulte la [Guía de divulgación selectiva](/docs/selective-disclosure/) para 
 Exporte datos como archivos CSV o JSON usando los nombres de propiedad de PublicSchema como encabezados de columna. Cualquier sistema con una correspondencia de PublicSchema puede importar el archivo sin procesamiento personalizado.
 
 ```csv
-given_name,family_name,enrollment_status,enrollment_date,program_ref
-Amina,Diallo,active,2025-01-15,cash-transfer-2025
+beneficiary,enrollment_status,enrollment_date,program_ref
+https://example.org/persons/4421,active,2025-01-15,https://example.org/programs/cash-transfer-2025
 ```
 
 Sin API, sin infraestructura. Una tabla de correspondencias y un CSV con columnas bien definidas.

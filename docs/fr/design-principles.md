@@ -6,7 +6,7 @@ Les concepts portent une signification. Une Personne n'est pas un simple ensembl
 
 ## 2. Descriptif, pas prescriptif
 
-Rien n'est obligatoire. Les systèmes adoptent les concepts, propriétés et vocabulaires qui leur sont applicables. PublicSchema décrit ce à quoi ressemblent les données de prestation entre les systèmes ; il n'impose pas ce que tout système doit collecter.
+Les systèmes sélectionnent les termes adaptés à leur échange. Les formes de référence vérifient les champs et les valeurs reçus. Un profil d’échange fixe les données et les règles métier selon la finalité et l’autorité concernées. Chaque système choisit comment répondre à ces exigences.
 
 ## 3. Fondé sur des données probantes et incrémental
 

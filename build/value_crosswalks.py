@@ -29,8 +29,10 @@ still applies to every other field.
 from __future__ import annotations
 
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any, NamedTuple
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -154,14 +156,12 @@ def synthesize_system_mappings(
     source_kind: str,
     source_id: str,
 ) -> dict[str, dict[str, Any]] | None:
-    """Build the pre-cutover ``system_mappings`` dict for one source.
+    """Project authored crosswalks into the public ``system_mappings`` shape.
 
-    Returns ``{target_system_id: {vocabulary_name, values,
-    unmapped_canonical?}}`` matching the shape the site's
-    ``Record<string, SystemMapping>`` TS interface expects. Returns
-    ``None`` if no crosswalks are authored for the given source (so the
-    caller can distinguish "no authored crosswalks" from "authored but
-    empty").
+    The direct lookup requires an unambiguous exact pair with an explicit
+    import direction and a review tied to the version in its evidence.
+    Review candidates retain their authored association without entering
+    that lookup. A source with no authored crosswalk returns ``None``.
     """
     bucket = index.get(SourceKey(source_kind, source_id))
     if not bucket:
@@ -173,56 +173,96 @@ def synthesize_system_mappings(
     return out
 
 
+def _valid_evidence_uri(uri: Any) -> bool:
+    if not isinstance(uri, str) or any(char.isspace() for char in uri):
+        return False
+    try:
+        parsed = urlsplit(uri)
+        return parsed.scheme == "https" and bool(parsed.hostname) and parsed.username is None
+    except ValueError:
+        return False
+
+
+def lookup_review_errors(pairs: list[dict], version: str | None) -> dict[int, str]:
+    """Explain why any proposed automatic lookup cannot be published."""
+    # CSV and JSON object keys can give a numeric code and its string spelling the same key.
+    source_uses = Counter(
+        str(pair["source_value"]) for pair in pairs if pair["source_value"] is not None
+    )
+    target_uses = Counter(
+        str(pair["target_value"]) for pair in pairs if pair["target_value"] is not None
+    )
+
+    errors = {}
+    for index, pair in enumerate(pairs):
+        if "lookup_review" not in pair:
+            continue
+        review = pair["lookup_review"]
+        source, target = pair["source_value"], pair["target_value"]
+        direction = pair.get("direction")
+        if not isinstance(review, dict):
+            errors[index] = "lookup_review requires an evidence record"
+        elif not version or review.get("version") != version:
+            errors[index] = "lookup_review.version must match standard.version"
+        elif not _valid_evidence_uri(review.get("evidence_uri")):
+            errors[index] = "lookup_review requires an HTTPS evidence_uri"
+        elif not isinstance(review.get("rationale"), str) or not review["rationale"].strip() or _has_todo(review):
+            errors[index] = "lookup_review requires a completed rationale"
+        elif source is None or target is None or pair["quality"] != "exact":
+            errors[index] = "lookup_review requires an exact pair with both codes"
+        elif direction not in {"external_to_publicschema", "bidirectional"}:
+            errors[index] = "lookup_review requires an explicit import direction"
+        elif any(pair.get(field) for field in ("note", "migration_note", "condition", "unmapped_reason")):
+            errors[index] = "lookup_review requires a pair without qualifications"
+        elif target_uses[str(target)] != 1 or (
+            direction == "bidirectional" and source_uses[str(source)] != 1
+        ):
+            errors[index] = "lookup_review requires unambiguous codes in its authored direction"
+    return errors
+
+
 def _doc_to_system_mapping(doc: dict[str, Any]) -> dict[str, Any]:
-    target_set = doc.get("target_value_set") or {}
-    pairs = doc.get("pairs") or []
+    source_set = doc["source_value_set"]
+    target_set = doc["target_value_set"]
+    pairs = doc["pairs"]
+    blocked = lookup_review_errors(pairs, doc["standard"].get("version"))
 
     values: list[dict[str, Any]] = []
-    unmapped_canonical: list[str] = []
-
-    for pair in pairs:
-        if not isinstance(pair, dict):
-            continue
-        target_value = pair.get("target_value")
-        source_value = pair.get("source_value")
-
-        if target_value is None:
-            if isinstance(source_value, str):
-                unmapped_canonical.append(source_value)
-            continue
-
-        label = pair.get("target_label")
-        if not isinstance(label, str) or not label:
-            label = str(target_value)
-        v: dict[str, Any] = {
-            "code": target_value,
-            "label": label,
-            "maps_to": source_value,
+    unmapped_source_values: list[dict[str, Any]] = []
+    for index, pair in enumerate(pairs):
+        source_code, target_code = pair["source_value"], pair["target_value"]
+        details = {
+            key: value
+            for key, value in pair.items()
+            if key not in {"source_value", "target_value", "target_label"}
         }
-        if isinstance(pair.get("unmapped_reason"), str):
-            v["unmapped_reason"] = pair["unmapped_reason"]
-        values.append(v)
+        if target_code is None:
+            unmapped_source_values.append({"canonical_value": source_code, **details})
+            continue
 
-    sm: dict[str, Any] = {"values": values}
-    vocab_name = target_set.get("id")
-    target_sys = target_set.get("source_id")
-    # The crosswalk schema requires target_value_set.id to be non-empty,
-    # so the extractor falls back to the target system id when the
-    # legacy authoring had no vocabulary_name. Treat that fallback as
-    # "no name given" rather than synthesizing a redundant
-    # "System vocabulary: <system_id>" line on the site.
-    if isinstance(vocab_name, str) and vocab_name != target_sys:
-        sm["vocabulary_name"] = vocab_name
-    if unmapped_canonical:
-        sm["unmapped_canonical"] = unmapped_canonical
+        maps_to = source_code if "lookup_review" in pair and index not in blocked else None
+        values.append({
+            **details,
+            "code": target_code,
+            "label": pair.get("target_label") or str(target_code),
+            "canonical_value": source_code,
+            "maps_to": maps_to,
+            "direction": pair.get("direction") or "unspecified",
+        })
 
-    # Re-order so vocabulary_name surfaces first when present (cosmetic;
-    # matches the pre-cutover authoring order so diffs against legacy
-    # output stay readable).
-    if "vocabulary_name" in sm:
-        sm = {
-            "vocabulary_name": sm["vocabulary_name"],
-            "values": sm["values"],
-            **({"unmapped_canonical": unmapped_canonical} if unmapped_canonical else {}),
-        }
-    return sm
+    mapping: dict[str, Any] = {
+        "source_value_set": source_set,
+        "target_value_set": target_set,
+        "standard": doc["standard"],
+        "values": values,
+    }
+    # The extractor falls back to the target system ID when the legacy
+    # table has no vocabulary name. The site does not need it twice.
+    if target_set["id"] != target_set["source_id"]:
+        mapping["vocabulary_name"] = target_set["id"]
+    if "notes" in doc:
+        mapping["notes"] = doc["notes"]
+    if unmapped_source_values:
+        mapping["unmapped_canonical"] = [row["canonical_value"] for row in unmapped_source_values]
+        mapping["unmapped_source_values"] = unmapped_source_values
+    return mapping

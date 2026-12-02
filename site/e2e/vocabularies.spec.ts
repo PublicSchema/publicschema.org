@@ -30,7 +30,7 @@ test.describe("Vocabulary page: external values", () => {
 
   test("language page hides values table", async ({ page }) => {
     await page.goto("/vocab/language/");
-    await expect(page.getByText("defined by an external standard (ISO 639-3)")).toBeVisible();
+    await expect(page.getByText("defined by an external standard (ISO 639:2023 (Set 3))")).toBeVisible();
     const valuesTable = page.locator(".concept-section table.data-table.mobile-card-table");
     await expect(valuesTable).toHaveCount(0);
   });

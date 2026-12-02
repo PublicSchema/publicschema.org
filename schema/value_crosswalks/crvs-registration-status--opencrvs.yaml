@@ -7,49 +7,57 @@ target_value_set:
   id: EventStatus
   source_id: opencrvs
 pairs:
-- source_value: declared
+- source_value: null
   target_value: CREATED
-  quality: exact
+  quality: unmapped
   target_label: Created
-  note: Draft event created; maps to declared as the earliest declared state.
-- source_value: declared
+  unmapped_reason: A draft can exist before anyone reports the event to the registrar.
+- source_value: null
   target_value: NOTIFIED
-  quality: exact
+  quality: unmapped
   target_label: Notified
-  note: Birth or death notified before formal declaration; maps to declared.
+  unmapped_reason: Notification can precede formal declaration to the registrar.
 - source_value: declared
   target_value: DECLARED
-  quality: exact
+  quality: close
+  direction: external_to_publicschema
   target_label: Declared
+  note: Confirm that the event has been reported to the registrar and has yet to be validated.
 - source_value: registered
   target_value: REGISTERED
   quality: exact
   target_label: Registered
 - source_value: archived
   target_value: ARCHIVED
-  quality: exact
+  quality: close
+  direction: external_to_publicschema
   target_label: Archived
+  note: Confirm that a registered event was moved to long-term archival storage. OpenCRVS can also archive unregistered events.
 - source_value: cancelled
   target_value: null
   quality: unmapped
+  unmapped_reason: EventStatus has no cancelled state for a previously registered event.
 - source_value: corrected
   target_value: null
   quality: unmapped
+  unmapped_reason: Corrections are recorded as actions in the event log.
 - source_value: pending_validation
   target_value: null
   quality: unmapped
+  unmapped_reason: EventStatus has no distinct code for a declaration under validation.
 - source_value: rejected
   target_value: null
   quality: unmapped
+  unmapped_reason: EventStatus has no rejected state. Consult the event actions.
 standard:
   source_id: opencrvs
-  uri: https://documentation.opencrvs.org/technology/event-service-v2/
+  uri: https://github.com/opencrvs/opencrvs-core/blob/d244255356082c3b54fd5f7455e9a8b8d7a71d50/packages/commons/src/events/EventMetadata.ts
   custodian: OpenCRVS Limited
   license: MPL-2.0
   license_uri: https://www.mozilla.org/en-US/MPL/2.0/
-  version: v1.9.13
+  version: v2.0.0
   attribution_text: "Copyright (C) The OpenCRVS Authors. Source: https://github.com/opencrvs/opencrvs-core. Licensed under MPL-2.0."
   redistribution: permitted under MPL-2.0
-  retrieved_at: "2026-05-12"
-  source_sha256: 3344e8d28d2a076a62639757deb7fa963dca38036d6471f0dcad5aa38bc9489e  # packages/commons/src/events/EventMetadata.ts at v1.9.13 (defines EventStatus enum)
-notes: EventStatus is a 5-value enum in v2. CREATED and NOTIFIED both map to declared as pre-registration draft states. The v1 granularity (WAITING_VALIDATION, VALIDATED, CERTIFIED, ISSUED, CORRECTION_REQUESTED) is no longer present; correction outcomes are expressed through action sequences rather than a terminal status.
+  retrieved_at: "2026-11-30"
+  source_sha256: e7a7671e0f09120b872cbfd2933927b36204d3308f055c032a1222a0387eca92
+notes: This crosswalk uses the v2.0.0 OpenCRVS event lifecycle. Verify the event history and the local declaration and registration process before applying the qualified rows.

@@ -2351,6 +2351,8 @@ def test_write_outputs_passes_explicit_composite_to_all_rdf_generators(
         monkeypatch.setattr(linkml_rdf_export, name, capture)
     monkeypatch.setattr(linkml_rdf_export, "generate_owl_graph", generate)
     composite = tmp_path / "custom" / "publicschema.yaml"
+    composite.parent.mkdir()
+    composite.write_text("name: custom\n")
     build.write_outputs(
         build.build_vocabulary(tmp_schema), tmp_path / "output",
         schema_dir=tmp_schema, rdf_composite=composite,
@@ -2368,9 +2370,10 @@ def test_write_outputs_passes_explicit_composite_to_all_rdf_generators(
 
 def test_published_metric_observation_preserves_linkml_numeric_value(tmp_path, monkeypatch):
     """The downloaded schema and context preserve the source float contract."""
+    import rdflib
+
     from build import build, linkml_rdf_export
     from tests.conftest import SCHEMA_DIR
-    import rdflib
 
     # RDF generators have their own production integration tests. This test
     # follows the public JSON Schema and context through the actual publisher.

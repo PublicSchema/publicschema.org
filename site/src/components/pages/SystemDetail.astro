@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import { defaultLocale, type Locale } from '../../i18n/languages';
 import { useTranslations, localePath } from '../../i18n/utils';
 import { buildSystemIndex, getSystemMatching, getSystemMeta, getIssueUrl } from '../../data/systems';
+import StandardComparisonDetails from '../StandardComparisonDetails.astro';
 import SectionFeedback from '../SectionFeedback.astro';
 import FeedbackOrientation from '../FeedbackOrientation.astro';
 
@@ -96,25 +97,31 @@ function v2ItemLabel(entry: { v2_concept?: string; v2_vocabulary?: string; v2_pr
         </tr>
       </thead>
       <tbody>
-        {vocabEntries.map((entry) => (
+        {vocabEntries.map((entry) => {
+          const comparison = matching?.standard_comparisons?.[entry.vocabId];
+          return (
           <tr>
-            <td><a href={localePath(`/vocab/${entry.vocabId}#${systemId}`, locale)}>{entry.vocabId}</a></td>
-            <td data-label={t('system_detail.table.system_name')}>{entry.vocabularyName ?? ""}</td>
+            <td><a href={localePath(`/vocab/${entry.vocabId}#${entry.relationship === "same_standard" ? "same-standard" : systemId}`, locale)}>{entry.vocabId}</a></td>
+            <td data-label={t('system_detail.table.system_name')}>
+              {entry.vocabularyName ?? ""}
+              {comparison && <StandardComparisonDetails comparison={comparison} locale={locale} />}
+            </td>
             <td data-label={t('system_detail.table.relationship')}>
               {entry.relationship === "same_standard" ? t('system_detail.relationship_same_standard') : t('system_detail.relationship_value_mapping')}
             </td>
             <td data-label={t('system_detail.table.coverage')}>
               {entry.relationship === "same_standard"
-                ? t('system_detail.coverage_all')
-                : t('system_detail.coverage_mapped', { mapped: entry.mappedCount, total: entry.totalSystemValues })}
+                ? t('system_detail.coverage_unverified')
+                : t('system_detail.coverage_mapped', { mapped: entry.mappedCount ?? 0, total: entry.totalSystemValues ?? 0 })}
             </td>
             <td data-label={t('system_detail.table.gaps')}>
-              {entry.unmappedCanonicalCount > 0
-                ? t('system_detail.not_covered', { count: entry.unmappedCanonicalCount })
+              {(entry.unmappedCanonicalCount ?? 0) > 0
+                ? t('system_detail.not_covered', { count: entry.unmappedCanonicalCount ?? 0 })
                 : ""}
             </td>
           </tr>
-        ))}
+          );
+        })}
       </tbody>
     </table>
   </div>
@@ -137,10 +144,10 @@ function v2ItemLabel(entry: { v2_concept?: string; v2_vocabulary?: string; v2_pr
           <tr>
             <td><a href={localePath(`/${entry.vocabId}`, locale)}>{entry.vocabId}</a></td>
             <td data-label={t('system_detail.table.system_name')}>{entry.vocabularyName ?? ""}</td>
-            <td data-label={t('system_detail.table.coverage')}>{t('system_detail.coverage_mapped', { mapped: entry.mappedCount, total: entry.totalSystemValues })}</td>
+            <td data-label={t('system_detail.table.coverage')}>{t('system_detail.coverage_mapped', { mapped: entry.mappedCount ?? 0, total: entry.totalSystemValues ?? 0 })}</td>
             <td data-label={t('system_detail.table.gaps')}>
-              {entry.unmappedCanonicalCount > 0
-                ? t('system_detail.not_covered', { count: entry.unmappedCanonicalCount })
+              {(entry.unmappedCanonicalCount ?? 0) > 0
+                ? t('system_detail.not_covered', { count: entry.unmappedCanonicalCount ?? 0 })
                 : ""}
             </td>
           </tr>

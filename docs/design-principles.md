@@ -6,7 +6,7 @@ Concepts carry meaning. A Person is not a bag of fields; it is a named entity wi
 
 ## 2. Descriptive, not prescriptive
 
-Nothing is mandatory. Systems adopt the concepts, properties, and vocabularies that apply to them. PublicSchema describes what delivery data looks like across systems; it does not mandate what any system must collect.
+Systems select the terms that fit an exchange. The reference shapes check the fields and values they receive. An exchange profile defines required data and business rules for its purpose and authority. Each participating system decides how to meet those requirements.
 
 ## 3. Evidence-based and incremental
 
