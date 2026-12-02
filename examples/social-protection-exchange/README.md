@@ -72,6 +72,9 @@ checks. Records may omit `@context` or name
 alias definitions and other JSON-LD document keywords are outside this example's
 input boundary. The local validator does not fetch a context. A caller must supply
 the matching generated context to its RDF processor.
+Use `@type` as the sole type declaration. The context's `type` alias and qualified
+predicate names are rejected so the structural RDF checks and local rules see the
+same record type.
 
 Entity links contain only a URI string, `{"@id": "..."}`, or
 `{"@id": "...", "@type": "Person"}` with the target's matching compact type.

@@ -179,6 +179,8 @@ def check_input_boundary(index):
                 raise ProfileError(
                     f"{path}: JSON-LD document keyword is outside this example's input boundary"
                 )
+            elif field == "type" or ":" in field:
+                raise ProfileError(f"{path}: use compact native fields and declare types with @type")
             else:
                 check_nested_input(index, value, path, field)
 

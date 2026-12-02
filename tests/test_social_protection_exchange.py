@@ -8,6 +8,7 @@ import jsonschema
 import pytest
 from pyshacl import validate
 from rdflib import Literal, Namespace, URIRef
+from rdflib.namespace import RDF
 
 from tests.conftest import jsonld_graph, load_example
 
@@ -220,6 +221,35 @@ def test_inline_respondent_passes_base_shapes_but_cannot_bypass_minimization(
     assert (URIRef(BASE + "proxy"), ps.pregnancy_status, Literal("pregnant")) in graph
     p = profile()
     with pytest.raises(p.ProfileError, match=r"observation.respondent: identity-only reference"):
+        p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
+
+
+def test_fixed_context_type_alias_cannot_admit_person_identifiers(
+    built_vocabulary, shacl_graph, subclass_hierarchy
+):
+    changed = copy.deepcopy(RECORDS)
+    identifier_uri = BASE + "synthetic-identifier-001"
+    authority = record(changed, "authority")
+    authority.update(type="Person", identifiers=[identifier_uri])
+    changed.append({"@id": identifier_uri, "@type": "EvidenceAssertion", "type": "Identifier"})
+    graph = jsonld_graph(changed, built_vocabulary["context"])
+    conforms, _, report = validate(graph, shacl_graph=shacl_graph, ont_graph=subclass_hierarchy)
+    assert conforms, report
+    ps = Namespace("https://publicschema.org/")
+    assert (URIRef(authority["@id"]), RDF.type, ps.Person) in graph
+    assert (URIRef(authority["@id"]), ps.identifiers, URIRef(identifier_uri)) in graph
+
+    p = profile()
+    with pytest.raises(p.ProfileError, match=r"authority.type:.*declare types with @type"):
+        p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
+
+
+@pytest.mark.parametrize("field", ["rdf:type", str(RDF.type)])
+def test_qualified_predicates_are_outside_the_compact_record_boundary(field):
+    changed = copy.deepcopy(RECORDS)
+    record(changed, "authority")[field] = "https://publicschema.org/Person"
+    p = profile()
+    with pytest.raises(p.ProfileError, match=r"compact native fields"):
         p.validate_exchange(changed, as_of="2026-06-01T12:00:00Z", known_at="2026-06-01T12:00:00Z")
 
 
